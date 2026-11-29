@@ -1,16 +1,2222 @@
-{
-  "name": "VYSAKH Sales Tracker",
-  "short_name": "VYSAKH Sales",
-  "start_url": "./index.html",
-  "display": "standalone",
-  "background_color": "#f0f4fb",
-  "theme_color": "#0a1e3c",
-  "icons": [
-    {
-      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjMyIiBmaWxsPSIjMGExZTNjIi8+PHRleHQgeD0iOTYiIHk9IjExNSIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjcyIiBmb250LXdlaWdodD0iYm9sZCIgZmlsbD0iIzJiOWU2ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VjwvdGV4dD48L3N2Zz4=",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+Here is the rebuilt, iOS-optimized VYSAKH MASTER SALES TRACKER (index.html) based on your pasted file.
+Key Fixes & Upgrades Made
+ * Fixed CSS Reset Bug: Corrected the typo (- { ... } → * { ... }) in your pasted code that was breaking padding and box-sizing across all elements.
+ * Finger-Friendly Larger Product Tiles: Upgraded the cramped 4-column grid to a spacious 2-column mobile grid (3-column on larger screens) with 78px minimum height, clear brand badges, readable typography, and generous tap spacing.
+ * True iOS Safari Optimization: Added 16px input font sizing (prevents iOS auto-zoom when tapping inputs), env(safe-area-inset-top/bottom) for iPhone notches/home bars, touch-action: manipulation (removes 300ms tap delay), and smooth momentum scrolling.
+ * Clean Grid Lines & Touch Steppers: Enlarged +/− quantity steppers (30px × 30px) and added crisp row/column grid lines so editing on a phone screen is effortless.
+ * Customized Ledger & History Tabs:
+   * Ledger: Starts directly at the table with a Date Filter dropdown, Global Incentive % rate, editable STORE I WORKED per date, inline editing, TSV/CSV paste importer, exact STORE / DATE / ITEM / QTY / UNIT PRICE / TOTAL / INCENTIVE / DAY SALES / SOLD PLACE CSV/TSV export, JPG snapshot, and WhatsApp sharing.
+   * History: Tracks REPORT SENT UP TO DATE, AMOUNT RECEIVED (AED), and auto-calculated BALANCE PENDING, plus per-date status badges, one-tap WhatsApp share, and full JSON Backup/Restore.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>VYSAKH MASTER SALES TRACKER</title>
+<style>
+    :root {
+        --bg: #f4f7fb;
+        --card: #ffffff;
+        --border: #dce4ef;
+        --border-subtle: #edf2f7;
+        --text: #0f172a;
+        --muted: #64748b;
+        --navy: #0f243d;
+        --green: #059669;
+        --green-light: #ecfdf5;
+        --green-border: #a7f3d0;
+        --wa-green: #25D366;
+        --blue: #2563eb;
+        --red: #ef4444;
+        --amber: #f59e0b;
+        --safe-top: env(safe-area-inset-top, 0px);
+        --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
-  ]
-}
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+        height: 100%;
+        background: var(--bg);
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        background: var(--bg);
+        min-height: 100%;
+        padding: calc(0.65rem + var(--safe-top)) 0.65rem calc(7rem + var(--safe-bottom));
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        touch-action: pan-y;
+    }
+
+    /* Prevent iOS Safari auto-zoom on form inputs */
+    input, textarea, select {
+        font-size: 16px;
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    button {
+        touch-action: manipulation;
+        user-select: none;
+    }
+
+    .app {
+        max-width: 720px;
+        width: 100%;
+        position: relative;
+    }
+
+    /* TOP BAR */
+    .topbar {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        padding: 0.65rem 0.8rem;
+        margin-bottom: 0.65rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        box-shadow: 0 2px 8px rgba(15, 36, 61, 0.04);
+    }
+
+    .brand-title {
+        font-size: 1rem;
+        font-weight: 900;
+        color: var(--navy);
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .brand-title span {
+        background: var(--green);
+        color: white;
+        font-size: 0.62rem;
+        padding: 0.18rem 0.5rem;
+        border-radius: 12px;
+        font-weight: 800;
+    }
+
+    .undo-redo-bar {
+        display: flex;
+        gap: 0.35rem;
+        align-items: center;
+    }
+
+    .ur-btn {
+        background: #f1f5f9;
+        border: 1px solid var(--border);
+        color: var(--navy);
+        padding: 0.45rem 0.65rem;
+        border-radius: 0.6rem;
+        font-size: 0.74rem;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-height: 36px;
+    }
+
+    .ur-btn:disabled {
+        opacity: 0.38;
+        cursor: not-allowed;
+    }
+
+    .ur-btn:not(:disabled):active {
+        background: var(--green-light);
+        border-color: var(--green);
+    }
+
+    .date-strip {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        background: var(--bg);
+        padding: 0.25rem 0.4rem;
+        border-radius: 0.65rem;
+        border: 1px solid var(--border);
+    }
+
+    .date-strip input {
+        background: transparent;
+        border: none;
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: var(--navy);
+        outline: none;
+        min-height: 32px;
+    }
+
+    .d-btn {
+        background: white;
+        border: 1px solid var(--border);
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: var(--navy);
+        cursor: pointer;
+    }
+
+    /* EDITABLE STORE BAR */
+    .store-selector-card {
+        background: white;
+        border-radius: 0.9rem;
+        border: 1px solid var(--border);
+        padding: 0.65rem;
+        margin-bottom: 0.65rem;
+    }
+
+    .loc-bar {
+        display: flex;
+        gap: 0.4rem;
+        overflow-x: auto;
+        padding-bottom: 0.2rem;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .loc-bar::-webkit-scrollbar { display: none; }
+
+    .loc-tab {
+        background: #f8fafc;
+        border: 1.5px solid var(--border);
+        padding: 0.5rem 0.8rem;
+        font-size: 0.76rem;
+        font-weight: 800;
+        color: var(--muted);
+        border-radius: 0.65rem;
+        cursor: pointer;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: 40px;
+    }
+
+    .loc-tab.active {
+        background: var(--navy);
+        color: white;
+        border-color: var(--navy);
+    }
+
+    .loc-tab .del-store {
+        opacity: 0.65;
+        font-size: 0.7rem;
+        padding: 2px 4px;
+    }
+
+    /* PANELS & CARDS */
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+        background: var(--card);
+        border-radius: 1rem;
+        border: 1px solid var(--border);
+        padding: 0.85rem;
+        margin-bottom: 0.7rem;
+        box-shadow: 0 2px 10px rgba(15, 36, 61, 0.03);
+    }
+
+    /* SEARCH & BRAND CHIPS */
+    .search-row {
+        display: flex;
+        gap: 0.45rem;
+        margin-bottom: 0.55rem;
+    }
+
+    .search-row input {
+        flex: 1;
+        border: 1.5px solid var(--border);
+        border-radius: 0.7rem;
+        padding: 0.55rem 0.75rem;
+        font-size: 16px;
+        font-weight: 600;
+        outline: none;
+        background: #fafafa;
+        min-height: 44px;
+    }
+
+    .search-row input:focus {
+        border-color: var(--green);
+        background: white;
+    }
+
+    .brand-chips {
+        display: flex;
+        gap: 0.35rem;
+        overflow-x: auto;
+        padding-bottom: 0.45rem;
+        margin-bottom: 0.45rem;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .brand-chips::-webkit-scrollbar { display: none; }
+
+    .b-chip {
+        border: 1.5px solid var(--border);
+        background: #f8fafc;
+        color: var(--muted);
+        padding: 0.38rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .b-chip.active {
+        background: var(--green);
+        color: white;
+        border-color: var(--green);
+    }
+
+    /* BIGGER, FINGER-FRIENDLY PRODUCT GRID */
+    .grid-friendly {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.55rem;
+    }
+
+    @media (min-width: 520px) {
+        .grid-friendly {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    .tile-friendly {
+        background: white;
+        border: 1.5px solid var(--border);
+        border-radius: 0.85rem;
+        padding: 0.65rem 0.55rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: flex-start;
+        text-align: left;
+        cursor: pointer;
+        min-height: 82px;
+        user-select: none;
+        transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+        box-shadow: 0 2px 6px rgba(15, 36, 61, 0.03);
+    }
+
+    .tile-friendly:active {
+        transform: scale(0.96);
+    }
+
+    .tile-friendly.just-tapped {
+        background: var(--green-light);
+        border-color: var(--green);
+        box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.22);
+    }
+
+    .tile-top-row {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.3rem;
+    }
+
+    .tile-brand {
+        font-size: 0.62rem;
+        font-weight: 900;
+        color: var(--green);
+        text-transform: uppercase;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: var(--green-light);
+        border: 1px solid var(--green-border);
+    }
+
+    .tile-price {
+        font-size: 0.72rem;
+        font-weight: 900;
+        color: var(--navy);
+    }
+
+    .tile-name {
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: var(--text);
+        line-height: 1.25;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    /* TABLES WITH CLEAR FINGER-FRIENDLY GRID LINES */
+    .tbl-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+    }
+
+    .clean-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.78rem;
+        min-width: 580px;
+    }
+
+    .clean-table th {
+        background: #f1f5f9;
+        color: var(--muted);
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        padding: 0.6rem 0.45rem;
+        border-bottom: 1.5px solid var(--border);
+        border-right: 1px solid var(--border-subtle);
+        text-align: left;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .clean-table td {
+        padding: 0.5rem 0.45rem;
+        border-bottom: 1px solid var(--border);
+        border-right: 1px solid var(--border-subtle);
+        vertical-align: middle;
+        font-weight: 700;
+    }
+
+    .clean-table th:last-child,
+    .clean-table td:last-child {
+        border-right: none;
+    }
+
+    /* INLINE EDITABLE INPUTS */
+    .cell-inp {
+        width: 100%;
+        border: 1px solid transparent;
+        background: transparent;
+        font-size: 14px;
+        font-weight: 700;
+        color: inherit;
+        padding: 0.32rem 0.35rem;
+        border-radius: 6px;
+        outline: none;
+        min-height: 34px;
+    }
+
+    .cell-inp:focus {
+        border-color: var(--green);
+        background: white;
+        box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.14);
+    }
+
+    .num-inp {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* FINGER-FRIENDLY STEPPERS */
+    .step-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .step-btn {
+        width: 30px;
+        height: 30px;
+        border: 1.5px solid var(--border);
+        background: #f8fafc;
+        border-radius: 6px;
+        font-weight: 900;
+        font-size: 0.95rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--navy);
+    }
+
+    .step-btn:active {
+        background: var(--green-light);
+        border-color: var(--green);
+    }
+
+    /* LEDGER DATE SECTION HEADER */
+    .ledger-date-header {
+        background: var(--green-light);
+        border-top: 2px solid var(--green-border);
+        border-bottom: 1.5px solid var(--green-border);
+        padding: 0.6rem 0.7rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .ledger-date-txt {
+        font-size: 0.82rem;
+        font-weight: 900;
+        color: var(--green);
+    }
+
+    .store-inp-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex: 1;
+        min-width: 180px;
+        max-width: 340px;
+    }
+
+    .store-inp-wrap span {
+        font-size: 0.65rem;
+        font-weight: 900;
+        color: var(--navy);
+        white-space: nowrap;
+        text-transform: uppercase;
+    }
+
+    .store-inp-wrap input {
+        flex: 1;
+        border: 1.5px solid var(--green-border);
+        border-radius: 6px;
+        padding: 0.35rem 0.5rem;
+        font-size: 14px;
+        font-weight: 700;
+        outline: none;
+        background: white;
+        color: var(--navy);
+        min-height: 34px;
+    }
+
+    .subtotal-line {
+        background: #f8fafc;
+        font-weight: 900;
+        color: var(--navy);
+        border-top: 1.5px solid var(--border);
+        border-bottom: 2px solid var(--border);
+    }
+
+    .subtotal-line td { padding: 0.55rem 0.45rem; }
+
+    .grandtotal-line {
+        background: var(--navy);
+        color: white;
+        font-weight: 900;
+    }
+
+    .grandtotal-line td {
+        padding: 0.75rem 0.45rem;
+        font-size: 0.82rem;
+        color: white;
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* BUTTONS */
+    .btn {
+        border: none;
+        border-radius: 0.65rem;
+        padding: 0.5rem 0.85rem;
+        font-size: 0.76rem;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        min-height: 38px;
+    }
+
+    .btn-primary { background: var(--navy); color: white; }
+    .btn-green { background: var(--green); color: white; }
+    .btn-wa { background: var(--wa-green); color: #073b1a; font-weight: 900; }
+    .btn-outline { background: white; border: 1.5px solid var(--border); color: var(--navy); }
+    .btn-danger { background: var(--red); color: white; }
+    .btn-sm { padding: 0.32rem 0.6rem; font-size: 0.7rem; border-radius: 0.5rem; min-height: 34px; }
+
+    /* RECONFIRM POP-UP BAR */
+    .reconfirm-popup {
+        position: fixed;
+        bottom: calc(4.8rem + var(--safe-bottom));
+        left: 50%;
+        transform: translateX(-50%) translateY(30px);
+        width: calc(100% - 1.2rem);
+        max-width: 520px;
+        background: var(--navy);
+        color: white;
+        border-radius: 1rem;
+        padding: 0.7rem 0.85rem;
+        z-index: 1500;
+        box-shadow: 0 12px 30px rgba(15, 36, 61, 0.38);
+        border: 1.5px solid var(--green);
+        display: none;
+        flex-direction: column;
+        gap: 0.45rem;
+        opacity: 0;
+        transition: all 0.2s ease;
+    }
+
+    .reconfirm-popup.show {
+        display: flex;
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+    }
+
+    .rc-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .rc-title {
+        font-size: 0.8rem;
+        font-weight: 900;
+        color: #a7f3d0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .rc-actions {
+        display: flex;
+        gap: 0.35rem;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+
+    .rc-btn {
+        border: none;
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.65rem;
+        font-size: 0.74rem;
+        font-weight: 900;
+        cursor: pointer;
+        min-height: 36px;
+    }
+
+    .rc-btn-step { background: rgba(255, 255, 255, 0.16); color: white; }
+    .rc-btn-edit { background: var(--blue); color: white; }
+    .rc-btn-undo { background: var(--red); color: white; }
+    .rc-btn-ok { background: var(--green); color: white; }
+
+    /* MODALS */
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 36, 61, 0.62);
+        backdrop-filter: blur(4px);
+        z-index: 2000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal-box {
+        background: white;
+        border-radius: 1.1rem;
+        border: 1px solid var(--border);
+        max-width: 480px;
+        width: 100%;
+        padding: 1.1rem;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-box textarea {
+        width: 100%;
+        height: 150px;
+        border: 1.5px solid var(--border);
+        border-radius: 0.65rem;
+        padding: 0.6rem;
+        font-family: monospace;
+        font-size: 14px;
+        outline: none;
+        background: #fafafa;
+        margin: 0.55rem 0;
+        resize: none;
+    }
+
+    .form-inp {
+        width: 100%;
+        border: 1.5px solid var(--border);
+        border-radius: 0.6rem;
+        padding: 0.55rem 0.7rem;
+        font-size: 16px;
+        font-weight: 600;
+        margin-top: 0.2rem;
+        margin-bottom: 0.6rem;
+        outline: none;
+        min-height: 42px;
+    }
+
+    .form-inp:focus { border-color: var(--green); }
+
+    /* BOTTOM FLOATING NAV BAR */
+    .nav-bar {
+        position: fixed;
+        bottom: calc(0.65rem + var(--safe-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        width: calc(100% - 1.2rem);
+        max-width: 500px;
+        background: rgba(15, 36, 61, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-radius: 1.1rem;
+        padding: 0.35rem;
+        display: flex;
+        gap: 0.35rem;
+        z-index: 90;
+        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
+    }
+
+    .nav-btn {
+        flex: 1;
+        padding: 0.6rem 0.25rem;
+        border: none;
+        background: transparent;
+        border-radius: 0.8rem;
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: #94a3b8;
+        cursor: pointer;
+        text-align: center;
+        min-height: 44px;
+    }
+
+    .nav-btn.active {
+        background: var(--green);
+        color: white;
+    }
+
+    .toast {
+        position: fixed;
+        top: calc(0.8rem + var(--safe-top));
+        left: 50%;
+        transform: translateX(-50%) translateY(-50px);
+        background: var(--navy);
+        color: white;
+        padding: 0.5rem 1.1rem;
+        border-radius: 20px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        transition: all 0.2s;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 2500;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+
+    .toast.show {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+    }
+
+    .history-card {
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--green);
+        padding: 0.65rem 0.8rem;
+        background: white;
+        border-radius: 0.65rem;
+        margin-bottom: 0.5rem;
+        font-size: 0.78rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+    }
+</style>
+</head>
+<body>
+
+<div class="app">
+    <!-- TOP BAR -->
+    <div class="topbar">
+        <div class="brand-title">VYSAKH <span>MASTER</span></div>
+        <div class="undo-redo-bar">
+            <button class="ur-btn" id="undoBtn" disabled>↩️ Undo</button>
+            <button class="ur-btn" id="redoBtn" disabled>↪️ Redo</button>
+        </div>
+        <div class="date-strip">
+            <button class="d-btn" id="prevDay">◀</button>
+            <input type="date" id="currentDateInp">
+            <button class="d-btn" id="nextDay">▶</button>
+        </div>
+    </div>
+
+    <!-- ==============================================
+         TAB 1: PRODUCT TAP & DAILY ENTRY
+         ============================================== -->
+    <div class="panel active" id="tab-sell">
+        <div class="store-selector-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+                <span style="font-size:0.68rem; font-weight:900; color:var(--muted); text-transform:uppercase;">WORKING STORE (DOUBLE-TAP TO RENAME):</span>
+                <button class="btn btn-sm btn-outline" id="addStoreBtn">+ Add Store</button>
+            </div>
+            <div class="loc-bar" id="locBar"></div>
+        </div>
+
+        <div class="card">
+            <div class="search-row">
+                <input type="text" id="prodSearch" placeholder="🔍 Search medicine or brand…">
+                <button class="btn btn-green" id="openNewProdModalBtn">+ Tile</button>
+            </div>
+            <div class="brand-chips" id="brandChips">
+                <span class="b-chip active" data-brand="ALL">ALL</span>
+                <span class="b-chip" data-brand="W-H">W-H</span>
+                <span class="b-chip" data-brand="K-V">K-V</span>
+                <span class="b-chip" data-brand="H-A">H-A</span>
+                <span class="b-chip" data-brand="P-P">P-P</span>
+                <span class="b-chip" data-brand="PAX">PAX</span>
+                <span class="b-chip" data-brand="G-R">G-R</span>
+            </div>
+            <div class="grid-friendly" id="compactGrid"></div>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem; flex-wrap:wrap; gap:0.4rem;">
+                <span style="font-size:0.86rem; font-weight:900; color:var(--navy);" id="dayTableTitle">ENTRIES FOR TODAY</span>
+                <div style="display:flex; gap:0.35rem;">
+                    <button class="btn btn-sm btn-outline" id="addBlankRowTodayBtn">+ Row</button>
+                    <button class="btn btn-sm btn-wa" id="shareDayWaBtn">💬 WhatsApp</button>
+                    <button class="btn btn-sm btn-outline" id="clearDayBtn" style="color:var(--red);">Clear</button>
+                </div>
+            </div>
+            <div class="tbl-wrap">
+                <table class="clean-table">
+                    <thead>
+                        <tr>
+                            <th>ITEM (TAP TO EDIT)</th>
+                            <th style="width:110px; text-align:center;">QTY</th>
+                            <th style="width:80px; text-align:right;">PRICE</th>
+                            <th style="width:82px; text-align:right;">TOTAL</th>
+                            <th style="width:115px;">SOLD PLACE</th>
+                            <th style="width:36px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="todayTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==============================================
+         TAB 2: MASTER LEDGER TABLE (STARTS AT TABLE)
+         ============================================== -->
+    <div class="panel" id="tab-ledger">
+        <div class="card" style="padding:0.65rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                <select id="ledgerDateFilter" style="border:1.5px solid var(--border); border-radius:0.55rem; padding:0.35rem 0.6rem; font-size:0.78rem; font-weight:800; color:var(--navy); background:white; min-height:36px;">
+                    <option value="ALL">ALL DATES</option>
+                </select>
+                <div style="display:inline-flex; align-items:center; gap:0.3rem; background:var(--green-light); border:1px solid var(--green-border); padding:0.25rem 0.55rem; border-radius:0.55rem;">
+                    <span style="font-size:0.7rem; font-weight:900; color:var(--green);">INC:</span>
+                    <input type="number" id="globalPctInp" value="10" min="0" max="100" step="0.5" style="width:48px; border:1px solid var(--green-border); border-radius:4px; font-weight:900; font-size:14px; padding:0.15rem; text-align:center; color:var(--navy); background:white;">
+                    <span style="font-size:0.72rem; font-weight:900; color:var(--green);">%</span>
+                </div>
+            </div>
+            <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                <button class="btn btn-sm btn-outline" id="addNewDateGroupBtn">+ Date</button>
+                <button class="btn btn-sm btn-wa" id="shareAllWaBtn">💬 WA All</button>
+                <button class="btn btn-sm btn-green" id="openPasteModalBtn">📥 PASTE</button>
+                <button class="btn btn-sm btn-outline" id="snipJpgBtn">📸 JPG</button>
+                <button class="btn btn-sm btn-outline" id="copyTsvBtn">📋 TSV</button>
+                <button class="btn btn-sm btn-primary" id="exportCsvBtn">📊 CSV</button>
+            </div>
+        </div>
+
+        <div class="card" id="snipTargetArea" style="padding:0; overflow:hidden;">
+            <div class="tbl-wrap" style="border:none; border-radius:0;">
+                <table class="clean-table" id="masterTable" style="min-width:680px;">
+                    <thead>
+                        <tr>
+                            <th>ITEM (EDITABLE)</th>
+                            <th style="width:110px; text-align:center;">QTY</th>
+                            <th style="width:80px; text-align:right;">UNIT PRICE</th>
+                            <th style="width:82px; text-align:right;">TOTAL</th>
+                            <th style="width:85px; text-align:right; color:var(--green);">INC <span id="pctColHeader">10%</span></th>
+                            <th style="width:82px; text-align:right;">DAY SALES</th>
+                            <th style="width:115px;">SOLD PLACE</th>
+                            <th style="width:36px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledgerTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==============================================
+         TAB 3: HISTORY & PAYMENT RECONCILIATION
+         ============================================== -->
+    <div class="panel" id="tab-history">
+        <div class="card">
+            <div style="font-size:0.88rem; font-weight:900; margin-bottom:0.65rem; color:var(--navy);">📊 PAYMENT RECONCILIATION</div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.55rem; margin-bottom:0.75rem;">
+                <div>
+                    <label style="font-size:0.66rem; font-weight:800; color:var(--muted); display:block; margin-bottom:0.2rem;">REPORT SENT UP TO DATE:</label>
+                    <input type="date" id="repSentDate" class="form-inp" style="margin:0;">
+                </div>
+                <div>
+                    <label style="font-size:0.66rem; font-weight:800; color:var(--muted); display:block; margin-bottom:0.2rem;">AMOUNT RECEIVED (AED):</label>
+                    <input type="number" id="amtReceivedInp" class="form-inp" placeholder="0.00" style="margin:0; border-color:var(--green-border); color:var(--green); font-weight:900;">
+                </div>
+            </div>
+
+            <div style="background:var(--green-light); border:1.5px solid var(--green-border); border-radius:0.75rem; padding:0.65rem; display:grid; grid-template-columns:1fr 1fr 1fr; text-align:center; gap:0.4rem;">
+                <div>
+                    <div style="font-size:0.62rem; color:var(--muted); font-weight:800;">TOTAL INCENTIVE</div>
+                    <div style="font-size:0.9rem; font-weight:900; color:var(--navy); margin-top:2px;" id="histTotalComm">AED 0.00</div>
+                </div>
+                <div>
+                    <div style="font-size:0.62rem; color:var(--muted); font-weight:800;">RECEIVED</div>
+                    <div style="font-size:0.9rem; font-weight:900; color:var(--green); margin-top:2px;" id="histReceivedDisplay">AED 0.00</div>
+                </div>
+                <div>
+                    <div style="font-size:0.62rem; color:var(--muted); font-weight:800;">PENDING</div>
+                    <div style="font-size:0.9rem; font-weight:900; color:var(--red); margin-top:2px;" id="histBalancePending">AED 0.00</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem; flex-wrap:wrap; gap:0.4rem;">
+                <span style="font-size:0.82rem; font-weight:900; color:var(--navy);">SAVED DATES BREAKDOWN</span>
+                <div style="display:flex; gap:0.35rem;">
+                    <button class="btn btn-sm btn-outline" id="exportJsonBtn">⬇️ Backup JSON</button>
+                    <button class="btn btn-sm btn-outline" id="importJsonBtn">⬆️ Restore</button>
+                    <input type="file" id="importJsonFile" accept="application/json,.json" style="display:none;">
+                    <button class="btn btn-sm btn-outline" id="wipeAllMasterBtn" style="color:var(--red);">🗑️ Reset</button>
+                </div>
+            </div>
+            <div id="historyDateList"></div>
+        </div>
+    </div>
+</div>
+
+<!-- RECONFIRM POP-UP -->
+<div class="reconfirm-popup" id="reconfirmPopup">
+    <div class="rc-top">
+        <span class="rc-title" id="rcItemTitle">ADDED: WHITE HEALTH MAGNESIUM</span>
+        <span style="font-size:0.76rem; font-weight:900; color:white;" id="rcItemMeta">Qty: 1 · AED 189.00</span>
+    </div>
+    <div class="rc-actions">
+        <div style="display:flex; gap:0.3rem; flex-wrap:wrap;">
+            <button class="rc-btn rc-btn-undo" id="rcUndoBtn">↩️ Undo</button>
+            <button class="rc-btn rc-btn-step" id="rcMinusBtn">−1 Qty</button>
+            <button class="rc-btn rc-btn-step" id="rcPlusBtn">+1 Qty</button>
+            <button class="rc-btn rc-btn-edit" id="rcEditBtn">✏️ Edit</button>
+        </div>
+        <button class="rc-btn rc-btn-ok" id="rcOkBtn">✓ OK</button>
+    </div>
+</div>
+
+<!-- QUICK ENTRY EDIT MODAL -->
+<div class="modal-overlay" id="editEntryModal">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+            <strong style="font-size:0.9rem; color:var(--navy);">✏️ EDIT ENTRY DETAILS</strong>
+            <button class="btn btn-sm btn-outline" id="closeEditEntryModalBtn">✕</button>
+        </div>
+        <label style="font-size:0.68rem; font-weight:800; color:var(--muted);">ITEM DESCRIPTION</label>
+        <input type="text" id="eeName" class="form-inp">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+            <div>
+                <label style="font-size:0.68rem; font-weight:800; color:var(--muted);">QUANTITY</label>
+                <input type="number" id="eeQty" class="form-inp" step="any" min="0">
+            </div>
+            <div>
+                <label style="font-size:0.68rem; font-weight:800; color:var(--muted);">UNIT PRICE (AED)</label>
+                <input type="number" id="eePrice" class="form-inp" step="0.5" min="0">
+            </div>
+        </div>
+        <label style="font-size:0.68rem; font-weight:800; color:var(--muted);">SOLD PLACE / STORE</label>
+        <input type="text" id="eePlace" class="form-inp">
+        <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-top:0.4rem;">
+            <button class="btn btn-danger" id="eeDeleteBtn">🗑️ Delete</button>
+            <button class="btn btn-green" id="eeSaveBtn">✓ Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<!-- FLOATING NAV -->
+<div class="nav-bar">
+    <button class="nav-btn active" data-tab="sell">💊 <span>ENTRIES</span></button>
+    <button class="nav-btn" data-tab="ledger">📊 <span>LEDGER</span></button>
+    <button class="nav-btn" data-tab="history">💰 <span>HISTORY</span></button>
+</div>
+
+<!-- TSV / CSV PASTE MODAL -->
+<div class="modal-overlay" id="pasteModal">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:0.9rem; color:var(--navy);">📥 PASTE TSV OR CSV DATA</strong>
+            <button class="btn btn-sm btn-outline" id="closePasteModalBtn">✕</button>
+        </div>
+        <div style="font-size:0.7rem; color:var(--muted); margin-top:0.35rem;">Supports your <code>STORE / DATE / ITEM / QTY / UNIT PRICE / SOLD PLACE</code> format or standard TSV rows.</div>
+        <textarea id="pasteRawInput" placeholder="STORE	Residence Tower	DATE	02-04-2026&#10;ITEM	QTY	UNIT PRICE (AED)	TOTAL (AED)	INCENTIVE 10% (AED)	DAY SALES	SOLD PLACE&#10;WHITE HEALTH VITA C-1000 LIPOSOMAL	1	160.00	160.00	16.00	160.00	Residence Tower"></textarea>
+        <div style="display:flex; gap:0.45rem; justify-content:flex-end;">
+            <button class="btn btn-outline" id="cancelPasteBtn">Cancel</button>
+            <button class="btn btn-green" id="importPasteBtn">Import Data</button>
+        </div>
+    </div>
+</div>
+
+<!-- ADD CUSTOM PRODUCT TILE MODAL -->
+<div class="modal-overlay" id="newProdModal">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+            <strong style="font-size:0.9rem; color:var(--navy);">➕ ADD NEW PRODUCT TILE</strong>
+            <button class="btn btn-sm btn-outline" id="closeNewProdModalBtn">✕</button>
+        </div>
+        <label style="font-size:0.68rem; font-weight:800; color:var(--muted);">BRAND SHORT CODE (W-H, K-V, H-A, P-P, PAX, G-R)</label>
+        <input type="text" id="npBrand" class="form-inp" placeholder="W-H">
+        <label style="font-size:0.68rem; font-weight:800; color:var(--muted);">SHORT TILE NAME</label>
+        <input type="text" id="npShort" class="form-inp" placeholder="MAGNESIUM GLYCINATE">
+        <label style="font-size:0.68rem; font-weight:800; color:var(--muted);">FULL EXPORT ITEM NAME</label>
+        <input type="text" id="npFull" class="form-inp" placeholder="WHITE HEALTH MAGNESIUM GLYCINATE">
+        <label style="font-size:0.68rem; font-weight:800; color:var(--muted);">UNIT PRICE (AED)</label>
+        <input type="number" id="npPrice" class="form-inp" step="0.5" placeholder="189.00">
+        <div style="display:flex; gap:0.45rem; justify-content:flex-end; margin-top:0.3rem;">
+            <button class="btn btn-green" id="saveNewProdBtn">Save Tile</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<canvas id="jpgCanvas" style="display:none;"></canvas>
+
+<script>
+(function(){
+    "use strict";
+    const DEFAULT_CATALOG = [
+        { brand:'W-H', name:'MAGNESIUM GLYCINATE', fullName:'WHITE HEALTH MAGNESIUM GLYCINATE', price:189.00 },
+        { brand:'W-H', name:'MAGNESIUM (PROMO)', fullName:'WHITE HEALTH MAGNESIUM GLYCINATE (SALE)', price:143.50 },
+        { brand:'W-H', name:'PROBIOTIC XTRA', fullName:'WHITE HEALTH PROBIOTIC XTRA', price:310.00 },
+        { brand:'W-H', name:'VITA C-1000 LIPO', fullName:'WHITE HEALTH VITA C-1000 LIPOSOMAL', price:160.00 },
+        { brand:'W-H', name:'SLIM DETOX CAPS', fullName:'WHITE HEALTH SLIM DETOX CAPS', price:189.00 },
+        { brand:'W-H', name:'COQ 10 30S', fullName:'WHITE HEALTH COQ 10 30S', price:229.05 },
+        { brand:'W-H', name:'COQ10 100MG 60S', fullName:'WHITE HEALTH COQ10 100MG 60S', price:240.00 },
+        { brand:'W-H', name:'VIT D3 FORTE', fullName:'WHITE HEALTH VIT D3 FORTE', price:208.00 },
+        { brand:'W-H', name:'OMEGA 3 TRIPLE', fullName:'WHITE HEALTH OMEGA 3 TRIPLE STRENGTH 90S', price:275.00 },
+
+        { brand:'K-V', name:'OMEGA 3 2000MG', fullName:'KEENVITA OMEGA 3 2000MG', price:299.00 },
+        { brand:'K-V', name:'MOVFLEX JOINT', fullName:'KEENVITA MOVFLEX JOINT CARE', price:299.00 },
+        { brand:'K-V', name:'MULTICOMPLETE', fullName:'KEENVITA MULTICOMPLETE', price:225.00 },
+        { brand:'K-V', name:'MAGNESIUM 500MG', fullName:'KEENVITA MAGNESIUM GLYCINATE 500MG 60S', price:189.00 },
+        { brand:'K-V', name:'VIT D3 5000 IU', fullName:'KEENVITA VITAMIN D3 5000 IU 120 SOFTGELS', price:145.00 },
+        { brand:'K-V', name:'COQ10 200MG', fullName:'KEENVITA COQ10 200MG 60 CAPSULES', price:260.00 },
+
+        { brand:'H-A', name:'HAIR VIT CAPS', fullName:'HEALTH AID HAIR VIT CAPS', price:126.00 },
+        { brand:'H-A', name:'KIDS PROBIO', fullName:'HEALTH AID KIDS PROBIO', price:126.00 },
+        { brand:'H-A', name:'FEMEMVIT TABS', fullName:'HEALTH AID FEMEMVIT TABS', price:126.00 },
+        { brand:'H-A', name:'MAGNESIUM BISGLY', fullName:'HEALTH AID MAGNESIUM BISGLYCINATE', price:200.00 },
+        { brand:'H-A', name:'MAGNESIUM 100', fullName:'HEALTH AID MAGNESIUM BISGLYCINATE', price:100.00 },
+        { brand:'H-A', name:'PSYLLIUM HUSK', fullName:'HEALTH AID PSYLLIUM HUSK', price:152.25 },
+        { brand:'H-A', name:'VITAMIN B50', fullName:'HEALTH AID VITAMIN B50 COMPLEX', price:73.50 },
+        { brand:'H-A', name:'VIT C ORANGE', fullName:'HEALTH AID VIT C 1000MG EFF ORANGE', price:42.50 },
+        { brand:'H-A', name:'VIT C BLKCRNT', fullName:'HEALTH AID VIT C 1000MG EFF BLKCRNT', price:42.34 },
+        { brand:'H-A', name:'ZIMACAL EFF', fullName:'HEALTH AID ZIMACAL EFFERVESCENT', price:100.00 },
+        { brand:'H-A', name:'KIDZ OMEGA LIQ', fullName:'HEALTH AID KIDZ OMEGA LIQUID', price:157.50 },
+        { brand:'H-A', name:'LIVER CARE TAB', fullName:'HEALTH AID LIVER CARE TAB', price:220.50 },
+        { brand:'H-A', name:'OSTEZOIN 90S', fullName:'HEALTH AID OSTEZOIN TAB 90S', price:145.00 },
+        { brand:'H-A', name:'CARBOSLIM 60S', fullName:'HEALTH AID CARBOSLIM CAPS 60S', price:155.00 },
+
+        { brand:'P-P', name:'COLLAGEN 1000MG', fullName:"PURITAN'S PRIDE HYDROLYZED COLLAGEN 1000MG 180 TABS", price:165.00 },
+        { brand:'P-P', name:'MELATONIN 3MG', fullName:"PURITAN'S PRIDE MELATONIN 3MG 120 TABLETS", price:75.00 },
+        { brand:'P-P', name:'BIOTIN 10000MCG', fullName:"PURITAN'S PRIDE BIOTIN 10000 MCG 100 SOFTGELS", price:110.00 },
+        { brand:'P-P', name:'L-CARNITINE 500', fullName:"PURITAN'S PRIDE L-CARNITINE 500MG 60 TABLETS", price:135.00 },
+        { brand:'P-P', name:'GLUCOSAMINE', fullName:"PURITAN'S PRIDE GLUCOSAMINE CHONDROITIN COMPLEX 90S", price:145.00 },
+        { brand:'P-P', name:'VIT C ROSE HIPS', fullName:"PURITAN'S PRIDE VITAMIN C 1000MG WITH ROSE HIPS 100S", price:95.00 },
+
+        { brand:'PAX', name:'TAUROPAX FORCE', fullName:'TAUROPAX FORCE 60 CAPSULES', price:290.00 },
+        { brand:'PAX', name:'BELLY FAT 120S', fullName:'PAXAS BELLY FAT 120 CAPS', price:210.00 },
+        { brand:'PAX', name:'SLIMMING EFF', fullName:'PAXAS SLIMMING TABS 20 EFFERVESCENT', price:95.00 },
+        { brand:'PAX', name:'SERENITY SHOTS', fullName:'PAXAS SERENITY SHOTS 60ML', price:45.00 },
+
+        { brand:'G-R', name:'VIRILE PERFORM', fullName:'GLOW RADIANCE VIRILE ENHA PERFORM', price:252.00 }
+    ];
+
+    function getTodayIso() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+
+    let catalog = [];
+    let salesData = {};
+    let storeNames = {};
+    let storeList = ['Dubai Mall', 'Residence Tower', 'IBN Battuta'];
+    let activeStore = 'Dubai Mall';
+    let activeDate = getTodayIso();
+    let activeBrandFilter = 'ALL';
+    let ledgerDateFilterVal = 'ALL';
+    let globalCommission = 10;
+    let reportSentUpTo = '';
+    let amountReceived = 0;
+
+    let undoStack = [];
+    let redoStack = [];
+    const MAX_HISTORY = 100;
+
+    let lastTapTime = 0;
+    let lastAddedRef = null;
+    let rcTimeout = null;
+
+    const STORAGE_KEY = 'vysakh_master_ios_v1';
+
+    function uid() { return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2,5); }
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._t);
+        t._t = setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function formatDisplayDate(isoDate) {
+        if (!isoDate) return '';
+        const parts = isoDate.split('-');
+        if (parts.length === 3 && parts[0].length === 4) {
+            return `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+        return isoDate;
+    }
+
+    function getFullExportItemName(item) {
+        if (item.fullName) return item.fullName.toUpperCase();
+        const found = catalog.find(c => c.name.toUpperCase() === (item.name || '').toUpperCase());
+        if (found && found.fullName) return found.fullName.toUpperCase();
+        const prefixMap = {
+            'W-H': 'WHITE HEALTH ',
+            'K-V': 'KEENVITA ',
+            'H-A': 'HEALTH AID ',
+            'P-P': "PURITAN'S PRIDE ",
+            'PAX': 'PAXAS ',
+            'G-R': 'GLOW RADIANCE '
+        };
+        const rawName = (item.name || '').toUpperCase();
+        const pref = prefixMap[item.brand] || '';
+        if (pref && !rawName.startsWith(pref.trim())) {
+            return (pref + rawName).trim();
+        }
+        return rawName;
+    }
+
+    /* STORE BAR MANAGER */
+    function renderStoreBar() {
+        const bar = document.getElementById('locBar');
+        bar.innerHTML = storeList.map(st => `
+            <div class="loc-tab ${st === activeStore ? 'active' : ''}" data-store="${st}">
+                <span class="store-click-lbl">${st}</span>
+                ${storeList.length > 1 ? `<span class="del-store" data-del="${st}" title="Delete Store">✕</span>` : ''}
+            </div>
+        `).join('');
+
+        bar.querySelectorAll('.store-click-lbl').forEach(span => {
+            span.addEventListener('click', () => {
+                activeStore = span.parentElement.dataset.store;
+                renderStoreBar();
+            });
+        });
+
+        bar.querySelectorAll('.del-store').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const st = btn.dataset.del;
+                if (confirm(`Remove store "${st}"?`)) {
+                    recordActionSnapshot();
+                    storeList = storeList.filter(s => s !== st);
+                    if (activeStore === st) activeStore = storeList[0] || 'Store 1';
+                    saveData();
+                    renderStoreBar();
+                }
+            });
+        });
+
+        bar.querySelectorAll('.loc-tab').forEach(tab => {
+            tab.addEventListener('dblclick', () => {
+                const oldName = tab.dataset.store;
+                const newName = prompt('Rename store name:', oldName);
+                if (newName && newName.trim() && newName.trim() !== oldName) {
+                    recordActionSnapshot();
+                    const clean = newName.trim();
+                    const idx = storeList.indexOf(oldName);
+                    if (idx !== -1) storeList[idx] = clean;
+                    if (activeStore === oldName) activeStore = clean;
+                    Object.keys(salesData).forEach(d => {
+                        if (storeNames[d] === oldName) storeNames[d] = clean;
+                        (salesData[d] || []).forEach(it => { if (it.place === oldName) it.place = clean; });
+                    });
+                    saveData();
+                    renderStoreBar();
+                    refreshAllViews();
+                }
+            });
+        });
+    }
+
+    document.getElementById('addStoreBtn').addEventListener('click', () => {
+        const name = prompt('Enter new store or pharmacy name:');
+        if (name && name.trim()) {
+            recordActionSnapshot();
+            const clean = name.trim();
+            if (!storeList.includes(clean)) storeList.push(clean);
+            activeStore = clean;
+            saveData();
+            renderStoreBar();
+        }
+    });
+
+    /* UNDO / REDO ENGINE */
+    function getStateSnapshot() {
+        return JSON.stringify({
+            salesData, storeNames, storeList, activeStore, globalCommission, reportSentUpTo, amountReceived
+        });
+    }
+
+    function applyStateSnapshot(snapStr) {
+        const parsed = JSON.parse(snapStr);
+        salesData = parsed.salesData || {};
+        storeNames = parsed.storeNames || {};
+        storeList = parsed.storeList || ['Dubai Mall', 'Residence Tower', 'IBN Battuta'];
+        activeStore = parsed.activeStore || storeList[0];
+        globalCommission = parsed.globalCommission ?? 10;
+        reportSentUpTo = parsed.reportSentUpTo || '';
+        amountReceived = parsed.amountReceived || 0;
+        saveData();
+        renderStoreBar();
+        refreshAllViews();
+    }
+
+    function recordActionSnapshot() {
+        undoStack.push(getStateSnapshot());
+        if (undoStack.length > MAX_HISTORY) undoStack.shift();
+        redoStack = [];
+        updateUndoRedoButtons();
+    }
+
+    function updateUndoRedoButtons() {
+        document.getElementById('undoBtn').disabled = undoStack.length === 0;
+        document.getElementById('redoBtn').disabled = redoStack.length === 0;
+    }
+
+    function performUndo() {
+        if (!undoStack.length) return;
+        redoStack.push(getStateSnapshot());
+        applyStateSnapshot(undoStack.pop());
+        updateUndoRedoButtons();
+        hideReconfirmPopup();
+        showToast('↩️ Undid Last Action');
+    }
+
+    function performRedo() {
+        if (!redoStack.length) return;
+        undoStack.push(getStateSnapshot());
+        applyStateSnapshot(redoStack.pop());
+        updateUndoRedoButtons();
+        hideReconfirmPopup();
+        showToast('↪️ Redid Action');
+    }
+
+    document.getElementById('undoBtn').addEventListener('click', performUndo);
+    document.getElementById('redoBtn').addEventListener('click', performRedo);
+
+    function refreshAllViews() {
+        renderTodayTable();
+        renderMasterLedger();
+        renderHistoryTab();
+    }
+
+    function initData() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+            try {
+                const parsed = JSON.parse(stored);
+                catalog = parsed.catalog && parsed.catalog.length ? parsed.catalog : JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+                salesData = parsed.salesData || {};
+                storeNames = parsed.storeNames || {};
+                storeList = parsed.storeList || ['Dubai Mall', 'Residence Tower', 'IBN Battuta'];
+                activeStore = parsed.activeStore || storeList[0];
+                globalCommission = parsed.globalCommission ?? 10;
+                reportSentUpTo = parsed.reportSentUpTo || '';
+                amountReceived = parsed.amountReceived || 0;
+                return;
+            } catch(e){}
+        }
+        catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+        salesData = {};
+        storeNames = {};
+        storeList = ['Dubai Mall', 'Residence Tower', 'IBN Battuta'];
+        activeStore = 'Dubai Mall';
+    }
+
+    function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            catalog, salesData, storeNames, storeList, activeStore, globalCommission, reportSentUpTo, amountReceived
+        }));
+    }
+
+    /* RECONFIRM POP-UP */
+    const reconfirmPopup = document.getElementById('reconfirmPopup');
+    const rcItemTitle = document.getElementById('rcItemTitle');
+    const rcItemMeta = document.getElementById('rcItemMeta');
+
+    function showReconfirmPopup(dateKey, entryId) {
+        lastAddedRef = { dateKey, entryId };
+        updateReconfirmPopupContent();
+        reconfirmPopup.classList.add('show');
+        clearTimeout(rcTimeout);
+        rcTimeout = setTimeout(() => reconfirmPopup.classList.remove('show'), 4500);
+    }
+
+    function updateReconfirmPopupContent() {
+        if (!lastAddedRef) return;
+        const list = salesData[lastAddedRef.dateKey] || [];
+        const entry = list.find(e => e.id === lastAddedRef.entryId);
+        if (!entry) { hideReconfirmPopup(); return; }
+        rcItemTitle.textContent = `✓ [${entry.brand}] ${entry.name}`;
+        rcItemMeta.textContent = `Qty: ${entry.qty} · AED ${(entry.qty * entry.price).toFixed(2)}`;
+    }
+
+    function hideReconfirmPopup() {
+        reconfirmPopup.classList.remove('show');
+        clearTimeout(rcTimeout);
+    }
+
+    document.getElementById('rcUndoBtn').addEventListener('click', performUndo);
+    document.getElementById('rcMinusBtn').addEventListener('click', () => {
+        if (!lastAddedRef) return;
+        const list = salesData[lastAddedRef.dateKey] || [];
+        const entry = list.find(e => e.id === lastAddedRef.entryId);
+        if (!entry) return;
+        recordActionSnapshot();
+        if (entry.qty > 1) {
+            entry.qty -= 1;
+            saveData(); refreshAllViews(); updateReconfirmPopupContent();
+        } else {
+            salesData[lastAddedRef.dateKey] = list.filter(e => e.id !== lastAddedRef.entryId);
+            saveData(); refreshAllViews(); hideReconfirmPopup();
+        }
+    });
+    document.getElementById('rcPlusBtn').addEventListener('click', () => {
+        if (!lastAddedRef) return;
+        const list = salesData[lastAddedRef.dateKey] || [];
+        const entry = list.find(e => e.id === lastAddedRef.entryId);
+        if (!entry) return;
+        recordActionSnapshot();
+        entry.qty += 1;
+        saveData(); refreshAllViews(); updateReconfirmPopupContent();
+    });
+    document.getElementById('rcEditBtn').addEventListener('click', () => {
+        if (!lastAddedRef) return;
+        hideReconfirmPopup();
+        openEditEntryModal(lastAddedRef.dateKey, lastAddedRef.entryId);
+    });
+    document.getElementById('rcOkBtn').addEventListener('click', hideReconfirmPopup);
+
+    /* EDIT ENTRY MODAL */
+    const editEntryModal = document.getElementById('editEntryModal');
+    let editingTarget = null;
+
+    function openEditEntryModal(dateKey, entryId) {
+        const list = salesData[dateKey] || [];
+        const entry = list.find(e => e.id === entryId);
+        if (!entry) return;
+        editingTarget = { dateKey, entryId };
+        document.getElementById('eeName').value = getFullExportItemName(entry);
+        document.getElementById('eeQty').value = entry.qty;
+        document.getElementById('eePrice').value = entry.price;
+        document.getElementById('eePlace').value = entry.place || storeNames[dateKey] || activeStore;
+        editEntryModal.classList.add('active');
+    }
+
+    document.getElementById('closeEditEntryModalBtn').addEventListener('click', () => editEntryModal.classList.remove('active'));
+    document.getElementById('eeSaveBtn').addEventListener('click', () => {
+        if (!editingTarget) return;
+        const list = salesData[editingTarget.dateKey] || [];
+        const entry = list.find(e => e.id === editingTarget.entryId);
+        if (!entry) return;
+        recordActionSnapshot();
+        const newName = document.getElementById('eeName').value.trim().toUpperCase() || entry.name;
+        entry.fullName = newName;
+        entry.name = newName;
+        entry.qty = parseFloat(document.getElementById('eeQty').value) || 1;
+        entry.price = parseFloat(document.getElementById('eePrice').value) || 0;
+        entry.place = document.getElementById('eePlace').value.trim() || activeStore;
+        saveData(); refreshAllViews();
+        editEntryModal.classList.remove('active');
+        showToast('Entry Updated!');
+    });
+    document.getElementById('eeDeleteBtn').addEventListener('click', () => {
+        if (!editingTarget) return;
+        recordActionSnapshot();
+        salesData[editingTarget.dateKey] = (salesData[editingTarget.dateKey] || []).filter(e => e.id !== editingTarget.entryId);
+        saveData(); refreshAllViews();
+        editEntryModal.classList.remove('active');
+        showToast('Entry Deleted');
+    });
+
+    /* FINGER-FRIENDLY PRODUCT GRID */
+    function renderProductGrid(filter = '') {
+        const grid = document.getElementById('compactGrid');
+        const q = filter.trim().toLowerCase();
+        const items = catalog.filter(p => {
+            const matchBrand = activeBrandFilter === 'ALL' || p.brand === activeBrandFilter;
+            const matchQuery = !q || p.name.toLowerCase().includes(q) || (p.fullName && p.fullName.toLowerCase().includes(q)) || p.brand.toLowerCase().includes(q);
+            return matchBrand && matchQuery;
+        });
+
+        grid.innerHTML = items.map((p) => `
+            <div class="tile-friendly" data-idx="${catalog.indexOf(p)}">
+                <div class="tile-top-row">
+                    <span class="tile-brand">${p.brand}</span>
+                    <span class="tile-price">AED ${p.price.toFixed(2)}</span>
+                </div>
+                <div class="tile-name">${p.name}</div>
+            </div>
+        `).join('');
+
+        grid.querySelectorAll('.tile-friendly').forEach(tile => {
+            tile.addEventListener('click', () => {
+                const nowMs = Date.now();
+                if (nowMs - lastTapTime < 450) return;
+                lastTapTime = nowMs;
+
+                tile.classList.add('just-tapped');
+                setTimeout(() => tile.classList.remove('just-tapped'), 650);
+
+                const item = catalog[parseInt(tile.dataset.idx, 10)];
+                if (item) addQuickItem(item);
+            });
+        });
+    }
+
+    function addQuickItem(item) {
+        recordActionSnapshot();
+        if (!salesData[activeDate]) salesData[activeDate] = [];
+        const place = activeStore;
+        if (!storeNames[activeDate]) storeNames[activeDate] = place;
+
+        const now = new Date();
+        const timeStr = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+        let targetEntry = salesData[activeDate].find(e => e.name === item.name && e.price === item.price && (e.place || storeNames[activeDate]) === place);
+        if (targetEntry) {
+            targetEntry.qty += 1;
+        } else {
+            targetEntry = {
+                id: uid(),
+                time: timeStr,
+                brand: item.brand,
+                name: item.name,
+                fullName: item.fullName || item.name,
+                qty: 1,
+                price: item.price,
+                place: place
+            };
+            salesData[activeDate].push(targetEntry);
+        }
+        saveData();
+        renderTodayTable();
+        setTimeout(() => showReconfirmPopup(activeDate, targetEntry.id), 150);
+    }
+
+    /* TODAY TABLE */
+    function renderTodayTable() {
+        document.getElementById('currentDateInp').value = activeDate;
+        document.getElementById('dayTableTitle').textContent = `ENTRIES: ${formatDisplayDate(activeDate)}`;
+
+        const tbody = document.getElementById('todayTbody');
+        const list = salesData[activeDate] || [];
+        const defaultStore = storeNames[activeDate] || activeStore;
+
+        if (!list.length) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.4rem; color:var(--muted); font-size:0.8rem;">No entries for ${formatDisplayDate(activeDate)}. Tap a product tile above or click "+ Row".</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = list.map(item => `
+            <tr data-id="${item.id}">
+                <td>
+                    <div style="display:flex; align-items:center; gap:4px;">
+                        <span style="color:var(--green); font-size:0.65rem; font-weight:900;">[${item.brand || 'GEN'}]</span>
+                        <input type="text" class="cell-inp today-name-inp" value="${getFullExportItemName(item)}">
+                    </div>
+                </td>
+                <td style="text-align:center;">
+                    <div class="step-wrap">
+                        <button class="step-btn today-step-sub">−</button>
+                        <input type="number" step="any" class="cell-inp num-inp today-qty-inp" style="width:40px;" value="${item.qty}">
+                        <button class="step-btn today-step-add">+</button>
+                    </div>
+                </td>
+                <td><input type="number" step="0.5" class="cell-inp num-inp today-price-inp" value="${item.price.toFixed(2)}"></td>
+                <td style="text-align:right; font-weight:800; color:var(--navy);">${(item.qty * item.price).toFixed(2)}</td>
+                <td><input type="text" class="cell-inp today-place-inp" value="${item.place || defaultStore}"></td>
+                <td style="text-align:center;"><button class="btn btn-sm btn-outline today-del-btn" style="color:var(--red); padding:2px 7px;">✕</button></td>
+            </tr>
+        `).join('');
+
+        tbody.querySelectorAll('tr[data-id]').forEach(row => {
+            const id = row.dataset.id;
+            const entry = list.find(e => e.id === id);
+
+            row.querySelector('.today-name-inp').addEventListener('change', (e) => {
+                recordActionSnapshot();
+                const val = e.target.value.trim().toUpperCase();
+                entry.name = val; entry.fullName = val;
+                saveData(); renderTodayTable();
+            });
+            row.querySelector('.today-step-sub').addEventListener('click', () => {
+                recordActionSnapshot();
+                if (entry.qty > 1) { entry.qty -= 1; }
+                else { salesData[activeDate] = list.filter(e => e.id !== id); }
+                saveData(); renderTodayTable();
+            });
+            row.querySelector('.today-step-add').addEventListener('click', () => {
+                recordActionSnapshot();
+                entry.qty += 1; saveData(); renderTodayTable();
+            });
+            row.querySelector('.today-qty-inp').addEventListener('change', (e) => {
+                recordActionSnapshot();
+                entry.qty = parseFloat(e.target.value) || 0; saveData(); renderTodayTable();
+            });
+            row.querySelector('.today-price-inp').addEventListener('change', (e) => {
+                recordActionSnapshot();
+                entry.price = parseFloat(e.target.value) || 0; saveData(); renderTodayTable();
+            });
+            row.querySelector('.today-place-inp').addEventListener('change', (e) => {
+                recordActionSnapshot();
+                entry.place = e.target.value.trim(); saveData();
+            });
+            row.querySelector('.today-del-btn').addEventListener('click', () => {
+                recordActionSnapshot();
+                salesData[activeDate] = list.filter(e => e.id !== id);
+                saveData(); renderTodayTable();
+            });
+        });
+    }
+
+    document.getElementById('addBlankRowTodayBtn').addEventListener('click', () => {
+        recordActionSnapshot();
+        if (!salesData[activeDate]) salesData[activeDate] = [];
+        const def = catalog[0];
+        salesData[activeDate].push({
+            id: uid(), time: '12:00', brand: def.brand, name: def.name, fullName: def.fullName,
+            qty: 1, price: def.price, place: activeStore
+        });
+        saveData(); renderTodayTable();
+    });
+
+    /* MASTER LEDGER TABLE */
+    function renderMasterLedger() {
+        document.getElementById('pctColHeader').textContent = globalCommission + '%';
+        document.getElementById('globalPctInp').value = globalCommission;
+
+        const allDates = Object.keys(salesData).filter(d => (salesData[d] || []).length > 0).sort();
+        const filterSel = document.getElementById('ledgerDateFilter');
+        filterSel.innerHTML = `<option value="ALL">ALL DATES (${allDates.length})</option>` +
+            allDates.map(d => `<option value="${d}">${formatDisplayDate(d)}</option>`).join('');
+        filterSel.value = allDates.includes(ledgerDateFilterVal) ? ledgerDateFilterVal : 'ALL';
+        ledgerDateFilterVal = filterSel.value;
+
+        const dates = ledgerDateFilterVal === 'ALL' ? allDates : [ledgerDateFilterVal];
+        const tbody = document.getElementById('ledgerTbody');
+
+        if (!dates.length) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:1.8rem; color:var(--muted);">Master Ledger is empty. Tap products on Entries, click "+ Date", or use "📥 PASTE".</td></tr>`;
+            return;
+        }
+
+        let html = '';
+        let grandQty = 0;
+        let grandTot = 0;
+
+        dates.forEach(dKey => {
+            const entries = salesData[dKey] || [];
+            const displayDate = formatDisplayDate(dKey);
+            const storeName = storeNames[dKey] || entries[0]?.place || activeStore;
+
+            html += `
+                <tr>
+                    <td colspan="8" style="padding:0;">
+                        <div class="ledger-date-header">
+                            <div class="store-inp-wrap">
+                                <span>STORE:</span>
+                                <input type="text" class="store-live-inp" data-date="${dKey}" value="${storeName}" placeholder="Store Name">
+                            </div>
+                            <span class="ledger-date-txt">DATE: ${displayDate}</span>
+                            <div style="display:flex; gap:0.3rem;">
+                                <button class="btn btn-sm btn-wa ledger-wa-day-btn" data-date="${dKey}">💬 WA</button>
+                                <button class="btn btn-sm btn-outline ledger-add-item-btn" data-date="${dKey}">+ Item</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+            let dayQty = 0;
+            let dayTot = 0;
+
+            entries.forEach(item => {
+                const total = item.qty * item.price;
+                const pctAmt = total * (globalCommission / 100);
+                dayQty += item.qty;
+                dayTot += total;
+                const soldPlace = item.place || storeName;
+
+                html += `
+                    <tr data-date="${dKey}" data-id="${item.id}">
+                        <td>
+                            <div style="display:flex; align-items:center; gap:4px;">
+                                <span style="font-size:0.62rem; color:var(--green); font-weight:900;">[${item.brand || 'W-H'}]</span>
+                                <input type="text" class="cell-inp led-name" value="${getFullExportItemName(item)}">
+                            </div>
+                        </td>
+                        <td style="text-align:center;">
+                            <div class="step-wrap">
+                                <button class="step-btn led-sub">−</button>
+                                <input type="number" step="any" class="cell-inp num-inp led-qty" style="width:38px;" value="${item.qty}">
+                                <button class="step-btn led-add">+</button>
+                            </div>
+                        </td>
+                        <td><input type="number" step="0.5" class="cell-inp num-inp led-price" value="${item.price.toFixed(2)}"></td>
+                        <td style="text-align:right; font-weight:800; color:var(--navy);">${total.toFixed(2)}</td>
+                        <td style="text-align:right; font-weight:800; color:var(--green);">${pctAmt.toFixed(2)}</td>
+                        <td style="text-align:right; font-weight:800; color:var(--navy);">${total.toFixed(2)}</td>
+                        <td><input type="text" class="cell-inp led-place" value="${soldPlace}"></td>
+                        <td style="text-align:center;"><button class="btn btn-sm btn-outline led-del" style="color:var(--red); padding:2px 6px;">✕</button></td>
+                    </tr>
+                `;
+            });
+
+            grandQty += dayQty;
+            grandTot += dayTot;
+
+            const dayPctTot = dayTot * (globalCommission / 100);
+            html += `
+                <tr class="subtotal-line">
+                    <td style="font-weight:900;">TOTAL (${displayDate})</td>
+                    <td style="text-align:center;">${dayQty % 1 === 0 ? dayQty : dayQty.toFixed(2)}</td>
+                    <td></td>
+                    <td style="text-align:right;">${dayTot.toFixed(2)}</td>
+                    <td style="text-align:right; color:var(--green);">${dayPctTot.toFixed(2)}</td>
+                    <td style="text-align:right;">${dayTot.toFixed(2)}</td>
+                    <td colspan="2"></td>
+                </tr>
+            `;
+        });
+
+        const grandPctTot = grandTot * (globalCommission / 100);
+        html += `
+            <tr class="grandtotal-line">
+                <td>GRAND TOTAL (${dates.length} DATE${dates.length > 1 ? 'S' : ''})</td>
+                <td style="text-align:center;">${grandQty % 1 === 0 ? grandQty : grandQty.toFixed(2)}</td>
+                <td></td>
+                <td style="text-align:right;">AED ${grandTot.toFixed(2)}</td>
+                <td style="text-align:right; color:#a7f3d0;">AED ${grandPctTot.toFixed(2)}</td>
+                <td style="text-align:right;">AED ${grandTot.toFixed(2)}</td>
+                <td colspan="2"></td>
+            </tr>
+        `;
+
+        tbody.innerHTML = html;
+        bindLedgerLiveEvents();
+    }
+
+    document.getElementById('ledgerDateFilter').addEventListener('change', (e) => {
+        ledgerDateFilterVal = e.target.value;
+        renderMasterLedger();
+    });
+
+    function bindLedgerLiveEvents() {
+        document.querySelectorAll('.store-live-inp').forEach(inp => {
+            inp.addEventListener('change', () => {
+                recordActionSnapshot();
+                const dKey = inp.dataset.date;
+                const newStore = inp.value.trim();
+                storeNames[dKey] = newStore;
+                (salesData[dKey] || []).forEach(it => { it.place = newStore; });
+                saveData(); renderMasterLedger();
+            });
+        });
+
+        document.querySelectorAll('.ledger-wa-day-btn').forEach(btn => {
+            btn.addEventListener('click', () => openWhatsAppShare(buildWhatsAppMessage([btn.dataset.date])));
+        });
+
+        document.querySelectorAll('.ledger-add-item-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                recordActionSnapshot();
+                const dKey = btn.dataset.date;
+                const def = catalog[0];
+                const st = storeNames[dKey] || activeStore;
+                salesData[dKey].push({
+                    id: uid(), time: '12:00', brand: def.brand, name: def.name, fullName: def.fullName,
+                    qty: 1, price: def.price, place: st
+                });
+                saveData(); renderMasterLedger();
+            });
+        });
+
+        document.querySelectorAll('#ledgerTbody tr[data-id]').forEach(row => {
+            const dKey = row.dataset.date;
+            const id = row.dataset.id;
+            const entry = salesData[dKey]?.find(e => e.id === id);
+            if (!entry) return;
+
+            row.querySelector('.led-sub').addEventListener('click', () => {
+                recordActionSnapshot();
+                if (entry.qty > 1) { entry.qty -= 1; }
+                else { salesData[dKey] = salesData[dKey].filter(e => e.id !== id); }
+                saveData(); renderMasterLedger();
+            });
+            row.querySelector('.led-add').addEventListener('click', () => {
+                recordActionSnapshot();
+                entry.qty += 1; saveData(); renderMasterLedger();
+            });
+            row.querySelector('.led-qty').addEventListener('change', (e) => {
+                recordActionSnapshot();
+                entry.qty = parseFloat(e.target.value) || 0; saveData(); renderMasterLedger();
+            });
+            row.querySelector('.led-price').addEventListener('change', (e) => {
+                recordActionSnapshot();
+                entry.price = parseFloat(e.target.value) || 0; saveData(); renderMasterLedger();
+            });
+            row.querySelector('.led-name').addEventListener('change', (e) => {
+                recordActionSnapshot();
+                const val = e.target.value.trim().toUpperCase();
+                entry.fullName = val; entry.name = val;
+                saveData();
+            });
+            row.querySelector('.led-place').addEventListener('change', (e) => {
+                recordActionSnapshot();
+                entry.place = e.target.value.trim(); saveData();
+            });
+            row.querySelector('.led-del').addEventListener('click', () => {
+                recordActionSnapshot();
+                salesData[dKey] = salesData[dKey].filter(e => e.id !== id);
+                saveData(); renderMasterLedger();
+            });
+        });
+    }
+
+    document.getElementById('addNewDateGroupBtn').addEventListener('click', () => {
+        const dInput = prompt('Enter Date (DD-MM-YYYY or YYYY-MM-DD):', formatDisplayDate(activeDate));
+        if (!dInput) return;
+        const iso = toIsoDate(dInput);
+        recordActionSnapshot();
+        if (!salesData[iso]) salesData[iso] = [];
+        const def = catalog[0];
+        const st = storeNames[iso] || activeStore;
+        salesData[iso].push({
+            id: uid(), time: '12:00', brand: def.brand, name: def.name, fullName: def.fullName,
+            qty: 1, price: def.price, place: st
+        });
+        saveData(); renderMasterLedger();
+    });
+
+    /* WHATSAPP SHARE */
+    function buildWhatsAppMessage(datesList) {
+        let lines = [];
+        let grandTotalSales = 0, grandTotalIncentive = 0, grandTotalQty = 0;
+
+        datesList.forEach(dKey => {
+            const list = salesData[dKey] || [];
+            if (!list.length) return;
+            const dispDate = formatDisplayDate(dKey);
+            const store = storeNames[dKey] || list[0]?.place || activeStore;
+
+            lines.push(`*STORE:* ${store}  |  *DATE:* ${dispDate}`);
+            lines.push(`-----------------------------------------`);
+
+            let dayQty = 0, dayTotal = 0, dayIncentive = 0;
+            list.forEach(item => {
+                const fullItemName = getFullExportItemName(item);
+                const tot = item.qty * item.price;
+                const inc = tot * (globalCommission / 100);
+                const soldPlace = item.place || store;
+                dayQty += item.qty; dayTotal += tot; dayIncentive += inc;
+
+                lines.push(`• *${fullItemName}*`);
+                lines.push(`   Qty: ${item.qty}  |  Unit: ${item.price.toFixed(2)}  |  *Total: AED ${tot.toFixed(2)}*`);
+                lines.push(`   Incentive (${globalCommission}%): AED ${inc.toFixed(2)}  |  Place: ${soldPlace}`);
+            });
+
+            lines.push(`-----------------------------------------`);
+            lines.push(`*DAY TOTAL:* Qty: ${dayQty}  |  *Sales: AED ${dayTotal.toFixed(2)}*  |  *Incentive: AED ${dayIncentive.toFixed(2)}*`);
+            lines.push(``);
+            grandTotalQty += dayQty; grandTotalSales += dayTotal; grandTotalIncentive += dayIncentive;
+        });
+
+        if (datesList.length > 1) {
+            lines.push(`=========================================`);
+            lines.push(`*GRAND TOTAL (${datesList.length} DAYS)*`);
+            lines.push(`Total Units: *${grandTotalQty}*`);
+            lines.push(`Total Sales: *AED ${grandTotalSales.toFixed(2)}*`);
+            lines.push(`Total Incentive (${globalCommission}%): *AED ${grandTotalIncentive.toFixed(2)}*`);
+        }
+        return lines.join('\n');
+    }
+
+    function openWhatsAppShare(text) {
+        if (!text.trim()) { showToast('No sales entries to share!'); return; }
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    document.getElementById('shareDayWaBtn').addEventListener('click', () => {
+        if (!(salesData[activeDate] || []).length) { showToast('No entries for selected date!'); return; }
+        openWhatsAppShare(buildWhatsAppMessage([activeDate]));
+    });
+    document.getElementById('shareAllWaBtn').addEventListener('click', () => {
+        const dates = Object.keys(salesData).filter(d => (salesData[d] || []).length > 0).sort();
+        if (!dates.length) { showToast('No entries in ledger!'); return; }
+        openWhatsAppShare(buildWhatsAppMessage(dates));
+    });
+
+    /* EXACT CSV & TSV EXPORT */
+    function buildFormattedReport(sep) {
+        const isCsv = sep === ',';
+        const esc = (val) => {
+            const s = String(val ?? '');
+            if (isCsv && (s.includes(',') || s.includes('"'))) return `"${s.replace(/"/g, '""')}"`;
+            return s;
+        };
+
+        let out = '';
+        const dates = Object.keys(salesData).filter(d => (salesData[d] || []).length > 0).sort();
+
+        dates.forEach((dKey, idx) => {
+            const list = salesData[dKey] || [];
+            const dispDate = formatDisplayDate(dKey);
+            const store = storeNames[dKey] || list[0]?.place || activeStore;
+
+            out += [esc('STORE'), esc(store), esc('DATE'), esc(dispDate), '', '', ''].join(sep) + '\r\n';
+            out += [
+                esc('ITEM'), esc('QTY'), esc('UNIT PRICE (AED)'), esc('TOTAL (AED)'),
+                esc(`INCENTIVE ${globalCommission}% (AED)`), esc('DAY SALES'), esc('SOLD PLACE')
+            ].join(sep) + '\r\n';
+
+            let dayQty = 0, dayTotal = 0, dayIncentive = 0;
+            list.forEach(item => {
+                const tot = item.qty * item.price;
+                const inc = tot * (globalCommission / 100);
+                dayQty += item.qty; dayTotal += tot; dayIncentive += inc;
+
+                out += [
+                    esc(getFullExportItemName(item)),
+                    esc(item.qty % 1 === 0 ? item.qty : item.qty.toFixed(2)),
+                    esc(item.price.toFixed(2)), esc(tot.toFixed(2)), esc(inc.toFixed(2)),
+                    esc(tot.toFixed(2)), esc(item.place || store)
+                ].join(sep) + '\r\n';
+            });
+
+            out += [
+                esc('TOTAL'), esc(dayQty % 1 === 0 ? dayQty : dayQty.toFixed(2)), '',
+                esc(dayTotal.toFixed(2)), esc(dayIncentive.toFixed(2)), esc(dayTotal.toFixed(2)), ''
+            ].join(sep) + '\r\n';
+
+            if (idx < dates.length - 1) out += '\r\n';
+        });
+        return out;
+    }
+
+    document.getElementById('copyTsvBtn').addEventListener('click', () => {
+        const tsv = buildFormattedReport('\t');
+        if (!tsv.trim()) { showToast('No data to copy!'); return; }
+        navigator.clipboard.writeText(tsv).then(() => showToast('Formatted TSV Copied!'));
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const csv = buildFormattedReport(',');
+        if (!csv.trim()) { showToast('No data to export!'); return; }
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `VYSAKH-SALES-${formatDisplayDate(activeDate)}.csv`;
+        link.click();
+        showToast('Formatted CSV Downloaded!');
+    });
+
+    /* PASTE IMPORTER */
+    const pasteModal = document.getElementById('pasteModal');
+    document.getElementById('openPasteModalBtn').addEventListener('click', () => {
+        document.getElementById('pasteRawInput').value = '';
+        pasteModal.classList.add('active');
+    });
+    document.getElementById('closePasteModalBtn').addEventListener('click', () => pasteModal.classList.remove('active'));
+    document.getElementById('cancelPasteBtn').addEventListener('click', () => pasteModal.classList.remove('active'));
+
+    function toIsoDate(dStr) {
+        if (!dStr) return activeDate;
+        const p = dStr.trim().split(/[-/]/);
+        if (p.length === 3 && p[0].length === 2 && p[2].length === 4) return `${p[2]}-${p[1]}-${p[0]}`;
+        return dStr.trim();
+    }
+
+    function detectBrandAndShort(descRaw) {
+        const up = descRaw.toUpperCase();
+        let brand = 'GEN', short = up;
+        if (up.includes('WHITE HEALTH')) { brand = 'W-H'; short = up.replace('WHITE HEALTH', '').trim(); }
+        else if (up.includes('KEENVITA')) { brand = 'K-V'; short = up.replace('KEENVITA', '').trim(); }
+        else if (up.includes('HEALTH AID')) { brand = 'H-A'; short = up.replace('HEALTH AID', '').trim(); }
+        else if (up.includes('PURITAN')) { brand = 'P-P'; short = up.replace(/PURITAN'S PRIDE|PURITANS PRIDE/g, '').trim(); }
+        else if (up.includes('PAXAS') || up.includes('TAUROPAX')) { brand = 'PAX'; }
+        else if (up.includes('GLOW RADIANCE')) { brand = 'G-R'; short = up.replace('GLOW RADIANCE', '').trim(); }
+        return { brand, short, fullName: up };
+    }
+
+    document.getElementById('importPasteBtn').addEventListener('click', () => {
+        const text = document.getElementById('pasteRawInput').value.trim();
+        if (!text) { showToast('Please paste data first!'); return; }
+
+        recordActionSnapshot();
+        const lines = text.split(/\r?\n/);
+        let importedCount = 0;
+        let currentBlockDate = activeDate;
+        let currentBlockStore = activeStore;
+
+        lines.forEach(line => {
+            const raw = line.trim();
+            if (!raw) return;
+            const parts = (line.includes('\t') ? line.split('\t') : line.split(',')).map(s => s.replace(/^"|"$/g, '').trim());
+
+            if (parts[0] && parts[0].toUpperCase() === 'STORE') {
+                currentBlockStore = parts[1] || activeStore;
+                if (!storeList.includes(currentBlockStore)) storeList.push(currentBlockStore);
+                const dateIdx = parts.findIndex(p => p.toUpperCase() === 'DATE');
+                if (dateIdx !== -1 && parts[dateIdx + 1]) currentBlockDate = toIsoDate(parts[dateIdx + 1]);
+                storeNames[currentBlockDate] = currentBlockStore;
+                return;
+            }
+
+            const firstCol = (parts[0] || '').toUpperCase();
+            if (firstCol === 'ITEM' || firstCol === 'DATE' || firstCol === 'TOTAL' || firstCol.startsWith('GRAND TOTAL')) return;
+
+            if (/^\d{2,4}[-/]\d{2}[-/]\d{2,4}$/.test(parts[0]) && parts.length >= 5) {
+                const isoDate = toIsoDate(parts[0]);
+                const qtyRaw = parseFloat(parts[3]), priceRaw = parseFloat(parts[4]);
+                if (!isNaN(qtyRaw) && !isNaN(priceRaw) && parts[2].toUpperCase() !== 'NO SALES RECORDED') {
+                    const info = detectBrandAndShort(parts[2]);
+                    if (!salesData[isoDate]) salesData[isoDate] = [];
+                    salesData[isoDate].push({
+                        id: uid(), time: parts[1] || '12:00', brand: info.brand, name: info.short,
+                        fullName: info.fullName, qty: qtyRaw, price: priceRaw, place: storeNames[isoDate] || currentBlockStore
+                    });
+                    importedCount++;
+                }
+                return;
+            }
+
+            if (parts.length >= 3) {
+                const qtyRaw = parseFloat(parts[1]), priceRaw = parseFloat(parts[2]);
+                if (parts[0] && !isNaN(qtyRaw) && !isNaN(priceRaw)) {
+                    const info = detectBrandAndShort(parts[0]);
+                    if (!salesData[currentBlockDate]) salesData[currentBlockDate] = [];
+                    salesData[currentBlockDate].push({
+                        id: uid(), time: '12:00', brand: info.brand, name: info.short,
+                        fullName: info.fullName, qty: qtyRaw, price: priceRaw, place: parts[6] || currentBlockStore
+                    });
+                    importedCount++;
+                }
+            }
+        });
+
+        saveData(); renderStoreBar(); refreshAllViews();
+        pasteModal.classList.remove('active');
+        showToast(`Imported ${importedCount} items!`);
+    });
+
+    /* ADD CUSTOM TILE */
+    const newProdModal = document.getElementById('newProdModal');
+    document.getElementById('openNewProdModalBtn').addEventListener('click', () => newProdModal.classList.add('active'));
+    document.getElementById('closeNewProdModalBtn').addEventListener('click', () => newProdModal.classList.remove('active'));
+    document.getElementById('saveNewProdBtn').addEventListener('click', () => {
+        const brand = (document.getElementById('npBrand').value.trim() || 'GEN').toUpperCase();
+        const shortName = document.getElementById('npShort').value.trim().toUpperCase();
+        const fullName = (document.getElementById('npFull').value.trim() || shortName).toUpperCase();
+        const price = parseFloat(document.getElementById('npPrice').value) || 0;
+        if (!shortName) { showToast('Enter product name'); return; }
+        catalog.push({ brand, name: shortName, fullName, price });
+        saveData(); renderProductGrid(document.getElementById('prodSearch').value);
+        newProdModal.classList.remove('active');
+        showToast('Added Tile: ' + shortName);
+    });
+
+    /* JPG SNAPSHOT */
+    document.getElementById('snipJpgBtn').addEventListener('click', () => {
+        const dates = Object.keys(salesData).filter(d => (salesData[d] || []).length > 0).sort();
+        if (!dates.length) { showToast('No data to snapshot!'); return; }
+        showToast('Generating JPG snapshot…');
+        let allRows = [];
+
+        dates.forEach(dKey => {
+            const list = salesData[dKey] || [];
+            const dispDate = formatDisplayDate(dKey);
+            const sName = storeNames[dKey] || list[0]?.place || activeStore;
+            allRows.push({ type:'head', text:`STORE: ${sName}   |   DATE: ${dispDate}` });
+
+            let subTot = 0, subQty = 0;
+            list.forEach(i => {
+                const tot = i.qty * i.price;
+                subTot += tot; subQty += i.qty;
+                allRows.push({
+                    type:'item', desc: getFullExportItemName(i), qty: i.qty,
+                    price: i.price.toFixed(2), total: tot.toFixed(2),
+                    pct: (tot * (globalCommission / 100)).toFixed(2), place: i.place || sName
+                });
+            });
+            allRows.push({
+                type:'sub', text:'TOTAL', qty: subQty, total: subTot.toFixed(2),
+                pct: (subTot * (globalCommission / 100)).toFixed(2)
+            });
+        });
+
+        const canvas = document.getElementById('jpgCanvas');
+        const rowH = 22;
+        canvas.width = 780;
+        canvas.height = 120 + allRows.length * rowH;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#0f243d'; ctx.fillRect(15, 15, 750, 50);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 17px -apple-system, sans-serif';
+        ctx.fillText('VYSAKH MASTER SALES REPORT', 30, 46);
+        ctx.font = 'bold 11px -apple-system, sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(`INCENTIVE: ${globalCommission}%`, 745, 46);
+        ctx.textAlign = 'left';
+
+        let y = 85;
+        allRows.forEach(r => {
+            if (r.type === 'head') {
+                ctx.fillStyle = '#ecfdf5'; ctx.fillRect(15, y - 14, 750, 20);
+                ctx.fillStyle = '#059669'; ctx.font = 'bold 11px -apple-system, sans-serif';
+                ctx.fillText(r.text, 25, y); y += 24;
+            } else if (r.type === 'item') {
+                ctx.fillStyle = '#0f172a'; ctx.font = '10px -apple-system, sans-serif';
+                ctx.fillText(r.desc.substring(0, 42), 25, y);
+                ctx.textAlign = 'right';
+                ctx.fillText(String(r.qty), 350, y);
+                ctx.fillText(r.price, 425, y);
+                ctx.fillText(r.total, 500, y);
+                ctx.fillStyle = '#059669'; ctx.fillText(r.pct, 575, y);
+                ctx.fillStyle = '#0f172a'; ctx.fillText(r.total, 645, y);
+                ctx.textAlign = 'left'; ctx.fillText((r.place || '').substring(0, 16), 660, y);
+                y += rowH;
+            } else if (r.type === 'sub') {
+                ctx.fillStyle = '#f8fafc'; ctx.fillRect(15, y - 14, 750, 20);
+                ctx.fillStyle = '#0f243d'; ctx.font = 'bold 10px -apple-system, sans-serif';
+                ctx.fillText(r.text, 25, y);
+                ctx.textAlign = 'right';
+                ctx.fillText(String(r.qty), 350, y);
+                ctx.fillText(r.total, 500, y);
+                ctx.fillStyle = '#059669'; ctx.fillText(r.pct, 575, y);
+                ctx.fillStyle = '#0f243d'; ctx.fillText(r.total, 645, y);
+                ctx.textAlign = 'left'; y += 26;
+            }
+        });
+
+        const link = document.createElement('a');
+        link.download = `VYSAKH-SALES-${formatDisplayDate(activeDate)}.jpg`;
+        link.href = canvas.toDataURL('image/jpeg', 0.92);
+        link.click();
+        showToast('JPG Snapshot Saved!');
+    });
+
+    /* HISTORY TAB & JSON BACKUP */
+    function renderHistoryTab() {
+        document.getElementById('repSentDate').value = reportSentUpTo;
+        document.getElementById('amtReceivedInp').value = amountReceived || '';
+
+        let totalCommissionAll = 0;
+        const dates = Object.keys(salesData).filter(d => (salesData[d] || []).length > 0).sort().reverse();
+
+        dates.forEach(d => {
+            (salesData[d] || []).forEach(i => { totalCommissionAll += (i.qty * i.price) * (globalCommission / 100); });
+        });
+
+        const pending = totalCommissionAll - amountReceived;
+        document.getElementById('histTotalComm').textContent = `AED ${totalCommissionAll.toFixed(2)}`;
+        document.getElementById('histReceivedDisplay').textContent = `AED ${(amountReceived || 0).toFixed(2)}`;
+        document.getElementById('histBalancePending').textContent = `AED ${Math.max(0, pending).toFixed(2)}`;
+
+        const listDiv = document.getElementById('historyDateList');
+        if (!dates.length) {
+            listDiv.innerHTML = `<div style="text-align:center; padding:1.2rem; color:var(--muted); font-size:0.8rem;">No saved dates yet.</div>`;
+            return;
+        }
+
+        listDiv.innerHTML = dates.map(dKey => {
+            const dispDate = formatDisplayDate(dKey);
+            const list = salesData[dKey] || [];
+            const dayTot = list.reduce((s,i) => s + (i.qty * i.price), 0);
+            const dayInc = dayTot * (globalCommission / 100);
+            const isSent = reportSentUpTo && dKey <= reportSentUpTo;
+            return `
+                <div class="history-card" style="border-left-color:${isSent ? 'var(--green)' : 'var(--amber)'};">
+                    <div>
+                        <strong style="font-size:0.84rem;">${dispDate}</strong>
+                        <div style="font-size:0.68rem; color:var(--muted); margin-top:2px;">${storeNames[dKey] || list[0]?.place || activeStore} · ${list.length} Items</div>
+                        <div style="font-size:0.66rem; font-weight:800; color:${isSent ? 'var(--green)' : 'var(--amber)'}; margin-top:2px;">${isSent ? '✓ REPORT SENT' : 'PENDING REPORT'}</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:0.4rem;">
+                        <div style="text-align:right;">
+                            <div style="font-weight:900; color:var(--navy);">AED ${dayTot.toFixed(2)}</div>
+                            <div style="font-size:0.68rem; font-weight:800; color:var(--green);">Inc: ${dayInc.toFixed(2)}</div>
+                        </div>
+                        <button class="btn btn-sm btn-outline hist-open-btn" data-date="${dKey}">Open</button>
+                        <button class="btn btn-sm btn-wa hist-wa-btn" data-date="${dKey}">💬</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        listDiv.querySelectorAll('.hist-open-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeDate = btn.dataset.date;
+                renderTodayTable();
+                document.querySelector('.nav-btn[data-tab="sell"]').click();
+            });
+        });
+
+        listDiv.querySelectorAll('.hist-wa-btn').forEach(btn => {
+            btn.addEventListener('click', () => openWhatsAppShare(buildWhatsAppMessage([btn.dataset.date])));
+        });
+    }
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ catalog, salesData, storeNames, storeList, activeStore, globalCommission, reportSentUpTo, amountReceived }, null, 2)], { type: 'application/json' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `VYSAKH-BACKUP-${formatDisplayDate(activeDate)}.json`;
+        link.click();
+        showToast('JSON Backup Downloaded!');
+    });
+
+    document.getElementById('importJsonBtn').addEventListener('click', () => {
+        document.getElementById('importJsonFile').value = '';
+        document.getElementById('importJsonFile').click();
+    });
+
+    document.getElementById('importJsonFile').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+            try {
+                const d = JSON.parse(ev.target.result);
+                recordActionSnapshot();
+                catalog = d.catalog || catalog;
+                salesData = d.salesData || {};
+                storeNames = d.storeNames || {};
+                storeList = d.storeList || storeList;
+                activeStore = d.activeStore || activeStore;
+                globalCommission = d.globalCommission ?? 10;
+                reportSentUpTo = d.reportSentUpTo || '';
+                amountReceived = d.amountReceived || 0;
+                saveData(); renderStoreBar(); renderProductGrid(); refreshAllViews();
+                showToast('Backup Restored!');
+            } catch { showToast('Invalid JSON file'); }
+        };
+        r.readAsText(file);
+    });
+
+    document.getElementById('wipeAllMasterBtn').addEventListener('click', () => {
+        if (confirm('Clear all entries from the master database? (You can still click Undo right after)')) {
+            recordActionSnapshot();
+            salesData = {}; storeNames = {};
+            saveData(); refreshAllViews();
+            showToast('All sales entries cleared');
+        }
+    });
+
+    /* NAVIGATION & LISTENERS */
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('tab-' + btn.dataset.tab)?.classList.add('active');
+            if (btn.dataset.tab === 'ledger') renderMasterLedger();
+            if (btn.dataset.tab === 'history') renderHistoryTab();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+
+    document.querySelectorAll('#brandChips .b-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            document.querySelectorAll('#brandChips .b-chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            activeBrandFilter = chip.dataset.brand;
+            renderProductGrid(document.getElementById('prodSearch').value);
+        });
+    });
+
+    document.getElementById('repSentDate').addEventListener('change', (e) => {
+        recordActionSnapshot(); reportSentUpTo = e.target.value; saveData(); renderHistoryTab();
+    });
+    document.getElementById('amtReceivedInp').addEventListener('change', (e) => {
+        recordActionSnapshot(); amountReceived = parseFloat(e.target.value) || 0; saveData(); renderHistoryTab();
+    });
+    document.getElementById('globalPctInp').addEventListener('change', (e) => {
+        recordActionSnapshot(); globalCommission = parseFloat(e.target.value) || 0; saveData(); renderMasterLedger();
+    });
+    document.getElementById('currentDateInp').addEventListener('change', (e) => {
+        activeDate = e.target.value; renderTodayTable();
+    });
+    document.getElementById('prevDay').addEventListener('click', () => {
+        const [y,m,d] = activeDate.split('-').map(Number);
+        activeDate = new Date(y, m - 1, d - 1).toISOString().split('T')[0];
+        renderTodayTable();
+    });
+    document.getElementById('nextDay').addEventListener('click', () => {
+        const [y,m,d] = activeDate.split('-').map(Number);
+        activeDate = new Date(y, m - 1, d + 1).toISOString().split('T')[0];
+        renderTodayTable();
+    });
+    document.getElementById('clearDayBtn').addEventListener('click', () => {
+        if (confirm('Clear entries for selected date?')) {
+            recordActionSnapshot(); salesData[activeDate] = []; saveData(); renderTodayTable();
+        }
+    });
+    document.getElementById('prodSearch').addEventListener('input', (e) => renderProductGrid(e.target.value));
+
+    initData();
+    renderStoreBar();
+    renderProductGrid();
+    refreshAllViews();
+    updateUndoRedoButtons();
+})();
+</script>
+</body>
+</html>
+
