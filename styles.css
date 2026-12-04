@@ -36,9 +36,9 @@ h2{font-size:14px;font-weight:900;color:var(--navy);margin:0}h3{font-size:13px;f
 .chips{margin:10px 0}
 .chip{min-height:34px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:#f8fafc;color:#475569;font-size:12px;font-weight:800;white-space:nowrap}
 .chip.on{background:var(--g);color:#fff;border-color:var(--g)}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-@media(min-width:520px){.grid{grid-template-columns:repeat(4,1fr)}}
-@media(min-width:900px){.grid{grid-template-columns:repeat(5,1fr)}}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
 .tile{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:transform .12s,box-shadow .15s}
 .tile:active{transform:scale(.96)}
 .tile.tapped{box-shadow:0 0 0 3px rgba(5,150,105,.45)}
