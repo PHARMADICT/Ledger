@@ -1,5 +1,5 @@
 // sw.js - offline app shell. Bump VERSION whenever you upload new app files.
-const VERSION = 'vysakh-v6';
+const VERSION = 'vysakh-v5';
 const SHELL = ['./', 'index.html', 'styles.css', 'data.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const CACHEABLE = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => {
