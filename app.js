@@ -1,18 +1,14 @@
-// Firebase loads on demand (see initCloud) so the app still opens offline or if Google is unreachable.
-let initializeApp, getAuth, signInAnonymously, getFirestore, doc, setDoc, collection, query, where, onSnapshot;
-const FB = 'https://www.gstatic.com/firebasejs/11.6.1/';
+// Supabase loads on demand (see initCloud) so the app still opens offline.
+let createClient = null;
+const SB_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
 
 // ============================================================================
-// PASTE YOUR FIREBASE KEYS HERE (Firebase console > Project settings > Your apps > Web app)
-// Also enable: Authentication > Sign-in method > Anonymous, and create a Firestore database.
+// PASTE YOUR SUPABASE KEYS HERE (Supabase dashboard > Project Settings > API)
+// Free tier: no credit card, no billing, works instantly.
 // ============================================================================
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyD-PI7SgiWsl-TgQSvfTrX-g9cZQpB7qeE",
-  authDomain: "ledger-e7f27.firebaseapp.com",
-  projectId: "ledger-e7f27",
-  storageBucket: "ledger-e7f27.firebasestorage.app",
-  messagingSenderId: "345127253802",
-  appId: "1:345127253802:web:10b2da7a3e2737fc06d053"
+const SUPABASE_CONFIG = {
+  url: "PASTE_YOUR_SUPABASE_URL_HERE",          // e.g. https://abc123.supabase.co
+  anonKey: "PASTE_YOUR_SUPABASE_ANON_KEY_HERE"  // long eyJ... string
 };
 
 const $ = id => document.getElementById(id);
@@ -32,7 +28,7 @@ let ws = 'vysakh-main', tab = 'entries', date = iso(), brand = 'ALL', sort = 'FR
 let cat = {}, ent = {};
 let meta = { storeList: [...DEFAULT_STORES], activeStore: DEFAULT_STORES[0], storeNames: {}, globalCommission: 10, reportSentUpTo: '', amountReceived: 0, updatedAt: 0 };
 let undoS = [], redoS = [], queue = new Set(), deviceId = '';
-let db = null, ready = false, unsubs = [];
+let sb = null, ready = false, pollTimer = null, lastPull = 0;
 
 // ---------- Fingerprint + conflict resolution (unchanged rules) ----------
 const fp = (d, full, price, place) => {
@@ -95,59 +91,109 @@ async function loadLocal() {
   queue = new Set(raw.queue || []);
 }
 
-// ---------- Cloud sync (anonymous auth + workspace-filtered onSnapshot) ----------
+// ---------- Cloud sync (Supabase — free, instant, no billing) ----------
 function setCloud(mode, label) {
   const b = $('cloudBtn'); b.className = 'cloud ' + (mode === 'synced' ? '' : mode === 'sync' ? 'sync' : 'warn');
   b.textContent = (mode === 'synced' ? '☁️ ' : mode === 'sync' ? '🔄 ' : '⚠️ ') + label;
 }
-const why = e => String((e && (e.code || e.message)) || 'unknown error').slice(0, 60);
-const col = n => collection(db, n);
+const why = e => String((e && (e.message || e.error_description || e.code)) || 'unknown').slice(0, 60);
+const rowId = (kind, id) => `${ws}__${kind}__${String(id).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120)}`;
+
+async function loadSupabase() {
+  if (createClient) return createClient;
+  await new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = SB_CDN; s.async = true;
+    s.onload = () => { createClient = window.supabase ? window.supabase.createClient : null; res(); };
+    s.onerror = () => rej(new Error('CDN load failed'));
+    document.head.appendChild(s);
+  });
+  if (!createClient) throw new Error('Supabase SDK missing');
+  return createClient;
+}
+
 async function initCloud() {
-  if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('PASTE')) { setCloud('off', 'Offline (add Firebase keys)'); return; }
+  const url = (SUPABASE_CONFIG.url || '').trim();
+  const key = (SUPABASE_CONFIG.anonKey || '').trim();
+  if (!url || url.includes('PASTE') || !key || key.includes('PASTE')) {
+    setCloud('off', 'Offline (add Supabase keys)'); return;
+  }
   try {
     setCloud('sync', 'Connecting...');
-    ({ initializeApp } = await import(FB + 'firebase-app.js'));
-    ({ getAuth, signInAnonymously } = await import(FB + 'firebase-auth.js'));
-    ({ getFirestore, doc, setDoc, collection, query, where, onSnapshot } = await import(FB + 'firebase-firestore.js'));
-    const app = initializeApp(FIREBASE_CONFIG);
-    db = getFirestore(app);
-    await signInAnonymously(getAuth(app));
-    ready = true; listen(); flush();
+    const cc = await loadSupabase();
+    sb = cc(url, key, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 5 } } });
+    ready = true;
+    setCloud('synced', 'Cloud Ready');
+    await pullAll();
+    flush();
+    startRealtime();
   } catch (e) { console.error('Cloud init failed', e); ready = false; setCloud('off', 'Offline: ' + why(e)); }
 }
-function listen() {
-  if (!ready) return;
-  unsubs.forEach(f => f()); unsubs = [];
-  const q = n => query(col(n), where('workspaceId', '==', ws));
-  const err = e => { console.error(e); setCloud('off', 'Offline: ' + why(e)); };
-  unsubs.push(onSnapshot(q('vysakh_entries'), s => {
-    s.forEach(d => { const x = d.data(); if (x && x.pct == null) x.pct = +meta.globalCommission || 0; if (x && x.id && validIso(x.date) && (!ent[x.id] || cmp(x, ent[x.id]) > 0)) ent[x.id] = x; });
-    setCloud('synced', 'Cloud Synced'); renderAll();
-  }, err));
-  unsubs.push(onSnapshot(q('vysakh_catalog'), s => {
-    s.forEach(d => { const x = d.data(); if (x && x.id && (!cat[x.id] || cmp(x, cat[x.id]) > 0)) cat[x.id] = x; });
-    seed(); renderGrid(); persist();
-  }, err));
-  unsubs.push(onSnapshot(q('vysakh_settings'), s => {
-    s.forEach(d => { const x = d.data(); if (x && cmp(x, meta) > 0) meta = { ...meta, ...x }; });
-    renderAll(); renderStores();
-  }, err));
+
+// Pull remote -> merge into local (never overwrite newer local)
+async function pullAll() {
+  if (!ready || !sb) return;
+  try {
+    const [eRes, cRes, mRes] = await Promise.all([
+      sb.from('app_state').select('*').eq('workspace', ws).eq('kind', 'entry'),
+      sb.from('app_state').select('*').eq('workspace', ws).eq('kind', 'catalog'),
+      sb.from('app_state').select('*').eq('workspace', ws).eq('kind', 'meta').eq('id', rowId('meta', 'main'))
+    ]);
+    if (eRes.data) eRes.data.forEach(r => {
+      const x = r.payload; if (!x || !x.id) return;
+      if (x.pct == null) x.pct = +meta.globalCommission || 0;
+      if (validIso(x.date) && (!ent[x.id] || cmp(x, ent[x.id]) > 0)) ent[x.id] = x;
+    });
+    if (cRes.data) cRes.data.forEach(r => {
+      const x = r.payload; if (!x || !x.id) return;
+      if (!cat[x.id] || cmp(x, cat[x.id]) > 0) cat[x.id] = x;
+    });
+    if (mRes.data && mRes.data[0]) {
+      const x = mRes.data[0].payload;
+      if (x && cmp(x, meta) > 0) meta = { ...meta, ...x };
+    }
+    lastPull = Date.now();
+    seed(); renderAll(); renderStores();
+    setCloud('synced', 'Cloud Synced');
+    $('syncInfo').textContent = 'Last synced ' + new Date().toLocaleTimeString();
+  } catch (e) { console.error('Pull failed', e); setCloud('off', 'Offline: ' + why(e)); }
 }
+
+function startRealtime() {
+  if (!sb || !ready) return;
+  if (pollTimer) clearInterval(pollTimer);
+  // Supabase Realtime channels — fallback to polling every 4s (iPhone-safe)
+  pollTimer = setInterval(() => { if (navigator.onLine) pullAll(); }, 4000);
+}
+
 const mark = (k, id = '') => { queue.add(k + ':' + id); persist(); flush(); };
 let flushing = false;
 async function flush() {
-  if (!ready || flushing || !navigator.onLine || !queue.size) return;
+  if (!ready || !sb || flushing || !navigator.onLine || !queue.size) return;
   flushing = true; setCloud('sync', 'Syncing...');
   try {
     for (const key of [...queue]) {
       const [k, ...r] = key.split(':'), id = r.join(':');
-      const safe = id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
-      if (k === 'e' && ent[id]) await setDoc(doc(db, 'vysakh_entries', `${ws}__${safe}`), { ...ent[id], updatedBy: deviceId, workspaceId: ws });
-      else if (k === 'c' && cat[id]) await setDoc(doc(db, 'vysakh_catalog', `${ws}__${safe}`), { ...cat[id], updatedBy: deviceId, workspaceId: ws });
-      else if (k === 'm') await setDoc(doc(db, 'vysakh_settings', ws), { ...meta, updatedBy: deviceId, workspaceId: ws });
+      if (k === 'e' && ent[id]) {
+        await sb.from('app_state').upsert({
+          id: rowId('entry', id), workspace: ws, kind: 'entry',
+          payload: { ...ent[id], updatedBy: deviceId }, updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+      } else if (k === 'c' && cat[id]) {
+        await sb.from('app_state').upsert({
+          id: rowId('catalog', id), workspace: ws, kind: 'catalog',
+          payload: { ...cat[id], updatedBy: deviceId }, updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+      } else if (k === 'm') {
+        await sb.from('app_state').upsert({
+          id: rowId('meta', 'main'), workspace: ws, kind: 'meta',
+          payload: { ...meta, updatedBy: deviceId }, updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+      }
       queue.delete(key);
     }
-    setCloud('synced', 'Cloud Synced'); $('syncInfo').textContent = 'Last synced ' + new Date().toLocaleTimeString();
+    setCloud('synced', 'Cloud Synced');
+    $('syncInfo').textContent = 'Last synced ' + new Date().toLocaleTimeString();
   } catch (e) { console.error('Flush failed', e); setCloud('off', 'Offline: ' + why(e)); }
   flushing = false; persist();
 }
@@ -390,18 +436,18 @@ function switchTab(t) {
 function shiftDay(n) { commitBuf(); const [y, m, d] = date.split('-').map(Number); date = iso(new Date(y, m - 1, d + n)); renderToday(); }
 async function switchWs(raw) {
   const c = cleanWs(raw); if (c === ws) return toast(`Already on "${c}"`);
-  commitBuf(); unsubs.forEach(f => f()); unsubs = []; ws = c; try { localStorage.setItem('vysakh_ws', ws); } catch (e) { } cat = {}; ent = {}; queue = new Set(); undoS = []; redoS = [];
+  commitBuf(); stopRealtime(); ws = c; try { localStorage.setItem('vysakh_ws', ws); } catch (e) { } cat = {}; ent = {}; queue = new Set(); undoS = []; redoS = [];
   meta = { storeList: [...DEFAULT_STORES], activeStore: DEFAULT_STORES[0], storeNames: {}, globalCommission: 10, reportSentUpTo: '', amountReceived: 0, updatedAt: 0 };
-  await loadLocal(); seed(); updUR(); renderStores(); renderAll(); listen(); toast(`☁️ Switched to "${ws}"`);
+  await loadLocal(); seed(); updUR(); renderStores(); renderAll(); if (ready) { await pullAll(); startRealtime(); } toast(`☁️ Switched to "${ws}"`);
 }
+function stopRealtime() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
 function clearDate(list) {
   snap(); const now = Date.now();
   list.forEach(e => { ent[e.id] = { ...e, qty: 0, deleted: true, updatedAt: now }; mark('e', e.id); });
   renderAll(); toast('Cleared (Undo available)');
 }
 
-// ---------- Events ----------
-// ---------- Medicine tile editor: add, edit, photo upload (180x180 JPEG), delete ----------
+// ---------- Medicine tile editor ----------
 let medId = null, medImg = '', fullDirty = false;
 const genFull = (b, s) => norm((BRAND_PREFIX[norm(b)] || '') + s);
 const okImg = s => /^data:image\/(jpeg|png|webp);base64,/.test(s || '') && s.length <= 350000 ? s : '';
@@ -518,16 +564,24 @@ $('histList').addEventListener('click', ev => {
   if (w) wa(waText([w.dataset.wa]));
 });
 $('wsBtn').addEventListener('click', () => switchWs($('wsInput').value));
-$('syncBtn').addEventListener('click', () => { if (!ready) return toast('⚠️ Cloud unavailable — saved locally'); Object.keys(ent).forEach(k => queue.add('e:' + k)); Object.values(cat).filter(c => c.updatedAt > 0).forEach(c => queue.add('c:' + c.id)); queue.add('m:'); flush(); toast('☁️ Syncing…'); });
+$('syncBtn').addEventListener('click', async () => {
+  if (!ready) return toast('⚠️ Cloud unavailable — saved locally');
+  Object.keys(ent).forEach(k => queue.add('e:' + k));
+  Object.values(cat).filter(c => c.updatedAt > 0).forEach(c => queue.add('c:' + c.id));
+  queue.add('m:');
+  await flush();
+  await pullAll();
+  toast('☁️ Synced');
+});
 $('cloudBtn').addEventListener('click', () => { switchTab('history'); });
 $('jsonBtn').addEventListener('click', () => download(`VYSAKH-BACKUP-${ws}-${dd(date)}.json`, JSON.stringify({ app: 'VYSAKH Master Sales Tracker', schemaVersion: SCHEMA, workspaceId: ws, exportedAt: new Date().toISOString(), catalogMap: cat, entriesMap: ent, metaState: meta }, null, 2), 'application/json'));
 $('resetBtn').addEventListener('click', () => { commitBuf(); const l = activeEnt(); if (!l.length) return toast('Ledger is already clean'); if (confirm(`Soft-delete all ${l.length} sales in "${ws}"? Catalog is kept; Undo is available.`)) { meta.storeNames = {}; clearDate(l); } });
-window.addEventListener('online', flush);
+window.addEventListener('online', () => { setCloud('sync', 'Reconnecting...'); flush(); pullAll(); });
 window.addEventListener('offline', () => setCloud('off', 'Offline (local queue)'));
 window.addEventListener('pagehide', () => { commitBuf(); saveNow(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { commitBuf(); saveNow(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { commitBuf(); saveNow(); } else if (ready) { pullAll(); } });
 
-// ---------- Catalog migration (runs once per CATALOG_VERSION) ----------
+// ---------- Catalog migration ----------
 function migrateCatalog() {
   let n = 0;
   DEFAULT_CATALOG.forEach(d => {
@@ -540,7 +594,7 @@ function migrateCatalog() {
   if (n) toast(`Catalog updated (${n} products)`);
 }
 
-// ---------- Promo & price list (original + promo with tick) ----------
+// ---------- Promo & price list ----------
 const pFromVal = () => validIso($('pFrom').value) ? $('pFrom').value : PROMO_FROM;
 const pUntilVal = () => validIso($('pUntil').value) ? $('pUntil').value : PROMO_UNTIL;
 function renderPromo() {
