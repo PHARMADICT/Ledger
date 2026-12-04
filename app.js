@@ -46,8 +46,16 @@ const cmp = (a, b) => {
   return hash(JSON.stringify(a)).localeCompare(hash(JSON.stringify(b)));
 };
 const pctOf = e => (e.pct == null || e.pct === '' ? (+meta.globalCommission || 0) : +e.pct);
-const curPrice = (m, d = iso()) => { const p = +m.promoPrice; return p > 0 && (!m.promoUntil || d <= m.promoUntil) ? p : +m.price; };
-const priceHtml = c => { const cp = curPrice(c); return cp !== +c.price ? `<s style="color:#94a3b8">${m2(c.price)}</s> AED ${m2(cp)} · PROMO` : `AED ${m2(c.price)}`; };
+const curPrice = (m, d = iso()) => {
+  const p = +m.promoPrice;
+  if (!(p > 0) || m.promoOn === false) return +m.price;
+  if (m.promoFrom && d < m.promoFrom) return +m.price;
+  if (m.promoUntil && d > m.promoUntil) return +m.price;
+  return p;
+};
+const onPromo = (m, d = iso()) => curPrice(m, d) < +m.price;
+const promoLabel = m => `PROMO ${Math.round((1 - m.promoPrice / m.price) * 100)}% OFF (${dd(m.promoFrom || PROMO_FROM)} to ${dd(m.promoUntil || PROMO_UNTIL)})`;
+const priceHtml = c => { const cp = curPrice(c); return cp !== +c.price ? `<s style="color:#94a3b8">${m2(c.price)}</s> AED ${m2(cp)} ✓ PROMO` : `AED ${m2(c.price)}`; };
 const seed = () => DEFAULT_CATALOG.forEach(i => {
   const same = Object.values(cat).some(c => c && norm(c.brand) === norm(i.brand) && norm(c.fullName) === norm(i.fullName));
   if (!cat[i.id] && !same) cat[i.id] = { ...i, barcodes: [], updatedAt: 0, deleted: false };
@@ -189,7 +197,7 @@ function addQty(med, n, d, place) {
   snap();
   const now = Date.now(), full = fullOf(med), price = curPrice(med, d), id = fp(d, full, price, place), e = ent[id];
   if (e && !e.deleted) Object.assign(e, { qty: +(+e.qty + n).toFixed(4), time: hm(), updatedAt: now });
-  else ent[id] = { id, date: d, time: hm(), brand: med.brand, name: med.name, fullName: full, qty: n, price, place, pct: +meta.globalCommission || 0, orig: price !== +med.price ? +med.price : 0, productId: med.id, updatedAt: now, deleted: false };
+  else ent[id] = { id, date: d, time: hm(), brand: med.brand, name: med.name, fullName: full, qty: n, price, place, pct: +meta.globalCommission || 0, orig: price !== +med.price ? +med.price : 0, promo: onPromo(med, d) ? promoLabel(med) : '', productId: med.id, updatedAt: now, deleted: false };
   med.clicks = (+med.clicks || 0) + n; med.updatedAt = now;
   if (!meta.storeNames[d]) { meta.storeNames[d] = place; meta.updatedAt = now; mark('m'); }
   mark('e', id); mark('c', med.id); renderAll();
@@ -298,7 +306,7 @@ function renderLedger() {
     l.forEach(e => {
       const t = e.qty * e.price, p = pctOf(e), inc = t * p / 100; dq += +e.qty; dt += t; di += inc;
       const promo = +e.orig > +e.price ? `<div class="sub"><s>${m2(e.orig)}</s> PROMO</div>` : '';
-      h += `<tr data-id="${esc(e.id)}"><td><input class="t-name" value="${esc(e.fullName)}"></td>
+      h += `<tr data-id="${esc(e.id)}"><td><input class="t-name" value="${esc(e.fullName)}">${e.promo ? `<div class="sub">${esc(e.promo)}</div>` : ''}</td>
       <td><input class="t-qty" type="number" step="any" min="0" value="${e.qty}" style="width:56px;text-align:center"></td>
       <td><input class="t-price" type="number" step="0.01" min="0" value="${m2(e.price)}" style="width:86px;text-align:right">${promo}</td>
       <td class="num">${m2(t)}</td>
@@ -329,13 +337,17 @@ function renderHistory() {
 function report(sep) {
   const csv = sep === ',';
   const x = v => { let s = String(v ?? ''); if (csv && /^\s*[=+@-]/.test(s)) s = "'" + s; return csv && /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const H = ['ITEM', 'QTY', 'ORIGINAL PRICE (AED)', 'UNIT PRICE (AED)', 'TOTAL (AED)', 'INCENTIVE (AED)', 'DAY SALES', 'SOLD PLACE', 'TIME', 'PROMO REMARK'];
   const ds = dates(); let out = '';
   ds.forEach((d, i) => {
-    const l = entOn(d), st = meta.storeNames[d] || l[0].place, ps = [...new Set(l.map(pctOf))]; let q = 0, t = 0, n = 0;
-    out += ['STORE', st, 'DATE', dd(d), '', '', ''].map(x).join(sep) + '\r\n';
-    out += ['ITEM', 'QTY', 'UNIT PRICE (AED)', 'TOTAL (AED)', ps.length === 1 ? `INCENTIVE ${ps[0]}% (AED)` : 'INCENTIVE (AED)', 'DAY SALES', 'SOLD PLACE'].map(x).join(sep) + '\r\n';
-    l.forEach(e => { const tt = e.qty * e.price, ii = tt * pctOf(e) / 100; q += +e.qty; t += tt; n += ii; out += [e.fullName, fq(e.qty), m2(e.price), m2(tt), m2(ii), m2(tt), e.place || st].map(x).join(sep) + '\r\n'; });
-    out += ['TOTAL', fq(q), '', m2(t), m2(n), m2(t), ''].map(x).join(sep) + '\r\n';
+    const l = entOn(d), st = meta.storeNames[d] || l[0].place; let q = 0, t = 0, n = 0;
+    out += ['STORE', st, 'DATE', dd(d), '', '', '', '', '', ''].map(x).join(sep) + '\r\n';
+    out += H.map(x).join(sep) + '\r\n';
+    l.forEach(e => {
+      const tt = e.qty * e.price, ii = tt * pctOf(e) / 100; q += +e.qty; t += tt; n += ii;
+      out += [e.fullName, fq(e.qty), m2(+e.orig > 0 ? e.orig : e.price), m2(e.price), m2(tt), m2(ii), m2(tt), e.place || st, e.time || '', e.promo || '-'].map(x).join(sep) + '\r\n';
+    });
+    out += ['TOTAL', fq(q), '', '', m2(t), m2(n), m2(t), '', '', ''].map(x).join(sep) + '\r\n';
     if (i < ds.length - 1) out += '\r\n';
   });
   return out;
@@ -402,7 +414,7 @@ function openMed(id) {
   medId = id && cat[id] ? id : null;
   const c = medId ? cat[medId] : { brand: 'W-H', name: '', fullName: '', price: '', img: '' };
   $('medTitle').textContent = medId ? '📷 Edit medicine & photo' : '➕ Add new medicine tile';
-  $('mBrand').value = c.brand; $('mPrice').value = c.price; $('mPromo').value = c.promoPrice || ''; $('mUntil').value = c.promoUntil || ''; $('mShort').value = c.name; $('mFull').value = c.fullName;
+  $('mBrand').value = c.brand; $('mPrice').value = c.price; $('mPromo').value = c.promoPrice || ''; $('mUntil').value = c.promoUntil || ''; $('mFrom').value = c.promoFrom || PROMO_FROM; $('mOn').checked = c.promoOn !== false; $('mShort').value = c.name; $('mFull').value = c.fullName;
   fullDirty = !!medId;
   $('mDel').hidden = !medId; $('medFile').value = ''; medImg = c.img || ''; prevImg(); $('medDlg').showModal();
 }
@@ -432,7 +444,7 @@ $('mSave').addEventListener('click', () => {
   const full = norm($('mFull').value || genFull(b, short)).slice(0, 240), price = Math.max(0, parseFloat($('mPrice').value) || 0);
   snap();
   const id = medId || `custom_${hash(b + '|' + full)}`, prev = cat[id];
-  cat[id] = { id, brand: b, name: short, fullName: full, price, promoPrice: Math.max(0, parseFloat($('mPromo').value) || 0), promoUntil: validIso($('mUntil').value) ? $('mUntil').value : '', img: okImg(medImg), clicks: prev?.clicks || 0, barcodes: prev?.barcodes || [], updatedAt: Date.now(), deleted: false };
+  cat[id] = { id, brand: b, name: short, fullName: full, price, promoPrice: Math.max(0, parseFloat($('mPromo').value) || 0), promoUntil: validIso($('mUntil').value) ? $('mUntil').value : '', promoFrom: validIso($('mFrom').value) ? $('mFrom').value : PROMO_FROM, promoOn: $('mOn').checked, img: okImg(medImg), clicks: prev?.clicks || 0, barcodes: prev?.barcodes || [], updatedAt: Date.now(), deleted: false };
   mark('c', id); brand = b; $('search').value = ''; renderGrid(); $('medDlg').close(); toast(`Saved ${short} under ${b}`);
 });
 $('mDel').addEventListener('click', () => {
@@ -514,12 +526,73 @@ window.addEventListener('offline', () => setCloud('off', 'Offline (local queue)'
 window.addEventListener('pagehide', () => { commitBuf(); saveNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { commitBuf(); saveNow(); } });
 
+// ---------- Catalog migration (runs once per CATALOG_VERSION) ----------
+function migrateCatalog() {
+  let n = 0;
+  DEFAULT_CATALOG.forEach(d => {
+    const c = cat[d.id];
+    if (!c) { cat[d.id] = { ...d, barcodes: [], updatedAt: Date.now(), deleted: false }; mark('c', d.id); n++; return; }
+    if ((+c.catVer || 0) >= CATALOG_VERSION) return;
+    Object.assign(c, { name: d.name, fullName: d.fullName, price: d.price, promoPrice: d.promoPrice, promoFrom: d.promoFrom, promoUntil: d.promoUntil, promoOn: d.promoOn, catVer: CATALOG_VERSION, updatedAt: Date.now() });
+    mark('c', d.id); n++;
+  });
+  if (n) toast(`Catalog updated (${n} products)`);
+}
+
+// ---------- Promo & price list (original + promo with tick) ----------
+const pFromVal = () => validIso($('pFrom').value) ? $('pFrom').value : PROMO_FROM;
+const pUntilVal = () => validIso($('pUntil').value) ? $('pUntil').value : PROMO_UNTIL;
+function renderPromo() {
+  const list = Object.values(cat).filter(c => !c.deleted).sort((a, b) => (a.brand + a.name).localeCompare(b.brand + b.name));
+  $('pBody').innerHTML = list.map(c => {
+    const on = c.promoOn !== false && +c.promoPrice > 0;
+    const off = +c.promoPrice > 0 && +c.price > 0 ? Math.round((1 - c.promoPrice / c.price) * 100) + '%' : '';
+    return `<tr data-id="${esc(c.id)}"><td><span class="gn">[${esc(c.brand)}]</span> ${esc(c.name)}</td>
+    <td><input class="p-orig" type="number" step="0.01" min="0" value="${m2(c.price)}" style="width:86px;text-align:right"></td>
+    <td style="text-align:center"><input class="p-on" type="checkbox" ${on ? 'checked' : ''} style="width:20px;height:20px;min-height:0;padding:0"></td>
+    <td><input class="p-promo" type="number" step="0.01" min="0" value="${+c.promoPrice > 0 ? m2(c.promoPrice) : ''}" style="width:86px;text-align:right"></td>
+    <td class="num">${off}</td></tr>`;
+  }).join('');
+}
+function pEdit(id, u) {
+  const c = cat[id]; if (!c) return;
+  snap(); Object.assign(c, u, { updatedAt: Date.now() }); mark('c', id); renderGrid(); renderPromo();
+}
+$('pBody').addEventListener('change', ev => {
+  const tr = ev.target.closest('tr[data-id]'); if (!tr) return;
+  const id = tr.dataset.id, t = ev.target;
+  if (t.classList.contains('p-orig')) pEdit(id, { price: Math.max(0, parseFloat(t.value) || 0) });
+  if (t.classList.contains('p-promo')) pEdit(id, { promoPrice: Math.max(0, parseFloat(t.value) || 0), promoOn: true, promoFrom: pFromVal(), promoUntil: pUntilVal() });
+  if (t.classList.contains('p-on')) pEdit(id, { promoOn: t.checked, promoFrom: pFromVal(), promoUntil: pUntilVal() });
+});
+$('promoBtn').addEventListener('click', () => {
+  commitBuf();
+  if (!$('pFrom').value) $('pFrom').value = PROMO_FROM;
+  if (!$('pUntil').value) $('pUntil').value = PROMO_UNTIL;
+  renderPromo(); $('promoDlg').showModal();
+});
+$('pApply').addEventListener('click', () => {
+  snap(); const now = Date.now();
+  Object.values(cat).forEach(c => { if (!c.deleted && +c.promoPrice > 0) { c.promoFrom = pFromVal(); c.promoUntil = pUntilVal(); c.updatedAt = now; mark('c', c.id); } });
+  renderGrid(); renderPromo(); toast('Promo dates applied to all promos');
+});
+$('pPax').addEventListener('click', () => {
+  snap(); const now = Date.now();
+  Object.values(cat).forEach(c => {
+    if (c.brand === 'PAX' && !c.deleted && +c.price > 0) {
+      Object.assign(c, { promoPrice: Math.round(c.price * 65) / 100, promoOn: true, promoFrom: pFromVal(), promoUntil: pUntilVal(), updatedAt: now });
+      mark('c', c.id);
+    }
+  });
+  renderGrid(); renderPromo(); toast('PAXAS 35% promo applied to all');
+});
+
 // ---------- Init ----------
 (async function init() {
   try { deviceId = localStorage.getItem('vysakh_master_device_id') || ''; } catch (e) { }
   if (!deviceId) { deviceId = 'dev_' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10)); try { localStorage.setItem('vysakh_master_device_id', deviceId); } catch (e) { } }
   try { ws = cleanWs(localStorage.getItem('vysakh_ws') || ws); } catch (e) { }
-  seed(); await loadLocal(); seed();
+  await loadLocal(); migrateCatalog(); seed();
   renderChips(); renderStores(); renderAll(); updUR();
   if (!navigator.onLine) setCloud('off', 'Offline (local queue)');
   initCloud();
