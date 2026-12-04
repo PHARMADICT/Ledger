@@ -100,6 +100,7 @@ function setCloud(mode, label) {
   const b = $('cloudBtn'); b.className = 'cloud ' + (mode === 'synced' ? '' : mode === 'sync' ? 'sync' : 'warn');
   b.textContent = (mode === 'synced' ? '☁️ ' : mode === 'sync' ? '🔄 ' : '⚠️ ') + label;
 }
+const why = e => String((e && (e.code || e.message)) || 'unknown error').slice(0, 60);
 const col = n => collection(db, n);
 async function initCloud() {
   if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('PASTE')) { setCloud('off', 'Offline (add Firebase keys)'); return; }
@@ -112,13 +113,13 @@ async function initCloud() {
     db = getFirestore(app);
     await signInAnonymously(getAuth(app));
     ready = true; listen(); flush();
-  } catch (e) { console.error('Cloud init failed', e); ready = false; setCloud('off', 'Offline (local queue)'); }
+  } catch (e) { console.error('Cloud init failed', e); ready = false; setCloud('off', 'Offline: ' + why(e)); }
 }
 function listen() {
   if (!ready) return;
   unsubs.forEach(f => f()); unsubs = [];
   const q = n => query(col(n), where('workspaceId', '==', ws));
-  const err = e => { console.error(e); setCloud('off', 'Offline (local queue)'); };
+  const err = e => { console.error(e); setCloud('off', 'Offline: ' + why(e)); };
   unsubs.push(onSnapshot(q('vysakh_entries'), s => {
     s.forEach(d => { const x = d.data(); if (x && x.pct == null) x.pct = +meta.globalCommission || 0; if (x && x.id && validIso(x.date) && (!ent[x.id] || cmp(x, ent[x.id]) > 0)) ent[x.id] = x; });
     setCloud('synced', 'Cloud Synced'); renderAll();
@@ -147,7 +148,7 @@ async function flush() {
       queue.delete(key);
     }
     setCloud('synced', 'Cloud Synced'); $('syncInfo').textContent = 'Last synced ' + new Date().toLocaleTimeString();
-  } catch (e) { console.error('Flush failed', e); setCloud('off', 'Offline (local queue)'); }
+  } catch (e) { console.error('Flush failed', e); setCloud('off', 'Offline: ' + why(e)); }
   flushing = false; persist();
 }
 
