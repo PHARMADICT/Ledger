@@ -201,13 +201,13 @@ button{cursor:pointer;border:0}
     <div class="card"><div class="h3">⚙️ CATALOGUE <span class="mut" id="pcount"></span></div>
       <div class="fg"><input type="text" id="sq" placeholder="Search catalogue…"></div>
       <div id="slist"></div>
-      <div class="srow" style="border-top:2px solid #e9edf4;margin-top:.6rem"><label class="chk">GLOBAL AMT %</label><input type="number" id="gc" class="pr" min="0" max="100" step="0.5"></div>
-      <div class="srow" style="border:0"><label class="chk">KEEP DATA (MONTHS)</label><input type="number" id="mo" class="pr" min="1" max="60"></div>
+      <div class="srow" style="border-top:2px solid #e9edf4;margin-top:.6rem"><label class="chk">GLOBAL AMT %</label><input type="number" id="gc" class="pr" min="0" max="100" step="0.5" placeholder="10"></div>
+      <div class="srow" style="border:0"><label class="chk">KEEP DATA (MONTHS)</label><input type="number" id="mo" class="pr" min="1" max="60" placeholder="6"></div>
       <div class="srow" style="border:0"><label class="chk">REP WHATSAPP NO.</label><input type="text" id="rep" inputmode="tel" class="nm" placeholder="9715XXXXXXXX"></div>
     </div>
     <div class="card"><div class="h3">☁️ SYNC ACROSS ALL DEVICES</div>
-      <div class="fg"><label>FIREBASE CONFIG — or a SETUP CODE copied from your other device</label><textarea id="fbc" rows="4" style="font-size:12px;font-family:ui-monospace,monospace" placeholder="Paste here"></textarea></div>
-      <div class="fg"><label>SYNC KEY (acts like a password — use the same on every device)</label><input type="text" id="fbd" autocomplete="off"></div>
+      <div class="fg"><label>FIREBASE CONFIG — or a SETUP CODE copied from your other device</label><textarea id="fbc" rows="4" style="font-size:12px;font-family:ui-monospace,monospace" placeholder='{ "apiKey": "YOUR_API_KEY", "authDomain": "ledger-3db20.firebaseapp.com", "projectId": "ledger-3db20", "storageBucket": "ledger-3db20.firebasestorage.app", "messagingSenderId": "YOUR_SENDER_ID", "appId": "YOUR_APP_ID" }'></textarea></div>
+      <div class="fg"><label>SYNC KEY (acts like a password — use the same on every device)</label><input type="text" id="fbd" placeholder="Enter 12+ character sync key" autocomplete="off"></div>
       <div class="row2"><button class="btn bp" data-a="fbconn">🔌 CONNECT</button><button class="btn bo" data-a="fbcopy">📋 COPY SETUP CODE</button></div>
       <div class="mut" id="fbs" style="margin-top:.5rem;text-align:center">LOCAL ONLY — NOT SYNCED</div></div>
     <div class="card"><div class="h3">💾 BACKUP</div>
@@ -225,11 +225,11 @@ button{cursor:pointer;border:0}
 <!-- ENTRY SHEET -->
 <div class="ov" id="sheet"><div class="sheet">
   <div class="sh"><span id="shT">ADD</span><button class="btn bo sm" data-a="sclose">✕</button></div>
-  <div class="fg"><label>PRODUCT</label><input type="text" id="sName"></div>
+  <div class="fg"><label>PRODUCT</label><input type="text" id="sName" placeholder="Enter product name"></div>
   <div class="fg"><label>LOCATION</label><div class="lsel" id="sLoc"></div></div>
   <div class="row2">
-    <div class="fg"><label>QUANTITY</label><div class="step"><button data-a="sq-">−</button><input type="number" id="sQty" inputmode="numeric" min="1" value="1"><button data-a="sq+">+</button></div></div>
-    <div class="fg"><label>PRICE (AED) <span class="mut" id="sRef"></span></label><input type="number" id="sPrice" inputmode="decimal" step="0.5" min="0"></div>
+    <div class="fg"><label>QUANTITY</label><div class="step"><button data-a="sq-">−</button><input type="number" id="sQty" inputmode="numeric" min="1" value="1" placeholder="1"><button data-a="sq+">+</button></div></div>
+    <div class="fg"><label>PRICE (AED) <span class="mut" id="sRef"></span></label><input type="number" id="sPrice" inputmode="decimal" step="0.5" min="0" placeholder="0.00"></div>
   </div>
   <label class="chk fg" id="sCatRow" style="display:none"><input type="checkbox" id="sCat"><span id="sCatT"></span></label>
   <div class="row2"><div class="fg"><label>DATE</label><input type="date" id="sDate"></div><div class="fg"><label>TIME</label><input type="time" id="sTime"></div></div>
@@ -251,7 +251,7 @@ button{cursor:pointer;border:0}
 <div class="ov" id="isheet"><div class="sheet">
   <div class="sh"><span>SMART PASTE / IMPORT</span><button class="btn bo sm" data-a="iclose">✕</button></div>
   <div class="mut" style="margin-bottom:.4rem">Lines: NAME [tab or comma] QTY [tab or comma] PRICE</div>
-  <textarea id="it" rows="6" style="width:100%;border:1.5px solid #d8e2ef;border-radius:.75rem;padding:.6rem;font-weight:700"></textarea>
+  <textarea id="it" rows="6" style="width:100%;border:1.5px solid #d8e2ef;border-radius:.75rem;padding:.6rem;font-weight:700" placeholder="WHITE HEALTH MAGNESIUM GLYCINATE 400	2	189.00&#10;KEENVITA OMEGA 3 2000MG 120 TAB	1	299.00"></textarea>
   <div class="fg" style="margin-top:.6rem"><label>IMPORT INTO DATE</label><input type="date" id="id"></div>
   <button class="btn bp blk" data-a="idoit">PARSE & IMPORT</button>
 </div></div>
@@ -260,10 +260,17 @@ button{cursor:pointer;border:0}
 <script>
 (function(){
 'use strict';
-/* ONE-TIME SETUP: paste your Firebase config object between the braces after "cfg:" and save the file.
+/* ONE-TIME SETUP: replace the PASTE_YOUR_... placeholders below with your Firebase Web App config and save the file.
    Every device that opens this web app will then connect and sync automatically. Do not change the key later. */
 var BUILTIN={
-  cfg:null, /* e.g. cfg:{apiKey:"...",authDomain:"...",projectId:"ledger-3db20",storageBucket:"...",messagingSenderId:"...",appId:"..."}, */
+  cfg:{
+    apiKey:"PASTE_YOUR_API_KEY_HERE",
+    authDomain:"ledger-3db20.firebaseapp.com",
+    projectId:"ledger-3db20",
+    storageBucket:"ledger-3db20.firebasestorage.app",
+    messagingSenderId:"PASTE_YOUR_MESSAGING_SENDER_ID_HERE",
+    appId:"PASTE_YOUR_APP_ID_HERE"
+  },
   key:'kc04916ad9aa073974031558d'
 };
 var LOCS=['DUBAI MALL','RESIDENCE','IBN'];
@@ -437,7 +444,7 @@ function renderLedger(){
     if(s&&k.indexOf(s)<0&&(o.store||'').toLowerCase().indexOf(s)<0&&!o.entries.some(function(e){return (e.name||'').toLowerCase().indexOf(s)>-1||(e.loc||'').toLowerCase().indexOf(s)>-1}))return;
     var c=calc(k);gT+=c.t;gA+=c.c;if(o.reportSent&&!o.paymentReceived)gP+=c.t;
     h+='<div class="ld" data-d="'+k+'"><div class="lh"><input type="date" value="'+k+'" data-f="ldate"><input type="text" class="st" value="'+esc(o.store||'')+'" placeholder="STORE WORKED" data-f="lstore"><button class="sp2 '+(o.reportSent?'rn':'ro')+'" data-a="trep">'+(o.reportSent?'✅ REPORT SENT':'📤 NOT SENT')+'</button><button class="sp2 '+(o.paymentReceived?'rn':'po')+'" data-a="tpay">'+(o.paymentReceived?'💰 PAID':'⏳ UNPAID')+'</button></div><div class="lb">'+
-    o.entries.map(function(e){return '<div class="lr" data-id="'+e.id+'"><div class="lrn">'+esc(lbl(e.name,e.brand))+'</div><div class="lrf"><input type="number" inputmode="numeric" min="1" value="'+e.qty+'" data-f="lqty"><input type="number" inputmode="decimal" step="0.5" value="'+m2(e.price)+'" data-f="lprice"><select data-f="lloc">'+LOCS.map(function(l){return '<option'+(l===e.loc?' selected':'')+'>'+l+'</option>'}).join('')+'</select><span class="tt">'+m2(e.qty*e.price)+'</span><button class="x" data-a="ldel">✕</button></div></div>'}).join('')+
+    o.entries.map(function(e){return '<div class="lr" data-id="'+e.id+'"><div class="lrn">'+esc(lbl(e.name,e.brand))+'</div><div class="lrf"><input type="number" inputmode="numeric" min="1" value="'+e.qty+'" placeholder="Qty" data-f="lqty"><input type="number" inputmode="decimal" step="0.5" value="'+m2(e.price)+'" placeholder="0.00" data-f="lprice"><select data-f="lloc">'+LOCS.map(function(l){return '<option'+(l===e.loc?' selected':'')+'>'+l+'</option>'}).join('')+'</select><span class="tt">'+m2(e.qty*e.price)+'</span><button class="x" data-a="ldel">✕</button></div></div>'}).join('')+
     '<div class="lf"><span>PCS <strong>'+c.n+'</strong></span><span>TOTAL <strong>'+m2(c.t)+'</strong></span><span style="color:var(--green)">AMT <strong>'+m2(c.c)+'</strong></span><button class="btn bo sm" data-a="exp1d">📊 EXPORT</button></div></div></div>'});
   $('llist').innerHTML=h||'<div class="empty">NO LEDGER ENTRIES.</div>';$('gT').textContent=m2(gT);$('gA').textContent=m2(gA);$('gP').textContent=m2(gP);
   var sent=0,got=0,pend=0,sd=0,pd=0;Object.keys(D).forEach(function(k){var o=D[k];if(!o.entries.length)return;var t=calc(k).t;if(o.reportSent){sent+=t;sd++}if(o.paymentReceived){got+=t;pd++}if(o.reportSent&&!o.paymentReceived)pend+=t});
@@ -450,8 +457,8 @@ function renderSettings(){
   $('brandlist').innerHTML=bs.map(function(b){return '<option value="'+esc(b)+'">'}).join('');
   var s=sq.trim().toLowerCase(),h='';
   bs.forEach(function(b){var l=P.filter(function(p){return p.brand===b&&(!s||(p.name+' '+b).toLowerCase().indexOf(s)>-1)}).sort(function(x,y){return pname(x.name,b).localeCompare(pname(y.name,b))});if(!l.length)return;
-    h+='<div class="bhead"><span class="bc" style="--h:'+hue(b)+'">'+esc(code(b))+'</span><span style="flex:1">'+esc(b)+'</span><span class="mut">CODE</span><input type="text" maxlength="3" value="'+esc(code(b))+'" data-f="bcode" data-b="'+esc(b)+'"></div>';
-    l.forEach(function(p){h+='<div class="srow"><input type="text" class="nm" value="'+esc(p.name)+'" data-f="pname" data-id="'+p.id+'"><input type="number" class="pr" inputmode="decimal" value="'+p.price+'" step="0.5" min="0" data-f="pprice" data-id="'+p.id+'"><label class="chk"><input type="checkbox" '+(p.promo?'checked':'')+' data-f="ppromo" data-id="'+p.id+'">PROMO</label><button class="btn bd sm" data-a="pdel" data-id="'+p.id+'">✕</button></div>'})});
+    h+='<div class="bhead"><span class="bc" style="--h:'+hue(b)+'">'+esc(code(b))+'</span><span style="flex:1">'+esc(b)+'</span><span class="mut">CODE</span><input type="text" maxlength="3" value="'+esc(code(b))+'" placeholder="CD" data-f="bcode" data-b="'+esc(b)+'"></div>';
+    l.forEach(function(p){h+='<div class="srow"><input type="text" class="nm" value="'+esc(p.name)+'" placeholder="Product name" data-f="pname" data-id="'+p.id+'"><input type="number" class="pr" inputmode="decimal" value="'+p.price+'" step="0.5" min="0" placeholder="0.00" data-f="pprice" data-id="'+p.id+'"><label class="chk"><input type="checkbox" '+(p.promo?'checked':'')+' data-f="ppromo" data-id="'+p.id+'">PROMO</label><button class="btn bd sm" data-a="pdel" data-id="'+p.id+'">✕</button></div>'})});
   $('slist').innerHTML=h||'<div class="empty">NO PRODUCTS.</div>';$('pcount').textContent=P.length+' ITEMS';
   $('gc').value=comm;$('mo').value=months;$('rep').value=rep;hints()
 }
@@ -536,6 +543,7 @@ function doImport(){
 var fb={on:false,ready:false,mod:null,ref:null,col:null,un1:null,un2:null};
 function dot(s){$('sdot').className='dot '+s}
 function fbMsg(m){$('fbs').textContent=m}
+function isRealCfg(c){return !!(c&&c.apiKey&&!/^PASTE_|^YOUR_/i.test(c.apiKey))}
 function parseCfg(t){
   try{var o=JSON.parse(t);if(o&&o.apiKey)return o}catch(e){}
   var o2={},re=/(\w+)\s*:\s*["']([^"']*)["']/g,m;while((m=re.exec(t)))o2[m[1]]=m[2];
@@ -545,13 +553,13 @@ function fbSetup(){
   var t=$('fbc').value.trim(),cfg=null,id=$('fbd').value.trim();
   if(t.indexOf('apiKey')>-1)cfg=parseCfg(t);
   else{try{var o=JSON.parse(atob(t));cfg=o.cfg;id=o.id}catch(e){}}
-  if(!cfg||!cfg.apiKey){toast('PASTE THE FIREBASE CONFIG OR A SETUP CODE');return}
+  if(!isRealCfg(cfg)){toast('REPLACE THE PLACEHOLDERS WITH YOUR REAL FIREBASE CONFIG');return}
   if(!id||id.length<12){toast('SYNC KEY MUST BE 12+ CHARACTERS');return}
   try{localStorage.setItem(FBC,JSON.stringify(cfg));localStorage.setItem(FBD,id)}catch(e){}
   $('fbd').value=id;$('fbc').value=JSON.stringify(cfg);fbConnect(cfg,id)
 }
 function fbCopy(){
-  try{var c=JSON.parse(localStorage.getItem(FBC)),id=localStorage.getItem(FBD);if(!c||!id)throw 0;var code=btoa(JSON.stringify({cfg:c,id:id}));
+  try{var c=JSON.parse(localStorage.getItem(FBC)),id=localStorage.getItem(FBD);if(!isRealCfg(c)||!id)throw 0;var code=btoa(JSON.stringify({cfg:c,id:id}));
     navigator.clipboard.writeText(code).then(function(){toast('SETUP CODE COPIED — PASTE IT ON YOUR OTHER DEVICE')},function(){$('fbc').value=code;toast('COPY THE CODE FROM THE BOX')})}
   catch(e){toast('CONNECT FIRST')}
 }
@@ -679,9 +687,9 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 /* ---- start ---- */
 todayK=tk();day=todayK;load();
 lastMeta=metaSig();
-if(BUILTIN.cfg&&BUILTIN.key){try{localStorage.setItem(FBC,JSON.stringify(BUILTIN.cfg));localStorage.setItem(FBD,BUILTIN.key)}catch(e){}}
-$('fbd').value=localStorage.getItem(FBD)||('k'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
-try{var c0=JSON.parse(localStorage.getItem(FBC)||'null'),i0=localStorage.getItem(FBD);if(c0&&i0){$('fbc').value=JSON.stringify(c0,null,1);fbConnect(c0,i0)}}catch(e){}
+if(isRealCfg(BUILTIN.cfg)&&BUILTIN.key){try{localStorage.setItem(FBC,JSON.stringify(BUILTIN.cfg));localStorage.setItem(FBD,BUILTIN.key)}catch(e){}}
+$('fbd').value=localStorage.getItem(FBD)||BUILTIN.key||('k'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
+try{var c0=JSON.parse(localStorage.getItem(FBC)||'null'),i0=localStorage.getItem(FBD);if(isRealCfg(c0)&&i0){$('fbc').value=JSON.stringify(c0,null,1);fbConnect(c0,i0)}}catch(e){}
 render();
 })();
 </script>
